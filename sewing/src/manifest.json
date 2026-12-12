@@ -1,0 +1,42 @@
+{
+  "abi": 1,
+  "api": 2,
+  "id": "gs.hraba.sewing",
+  "name": "Sewing",
+  "kind": "filter",
+  "description": "Adds seam allowances to pattern pieces and unrolls panels into gussets.",
+  "permissions": ["doc.read", "doc.write", "commands"],
+  "commandAllowlist": [
+    "object.group",
+    "object.path.offsetPath",
+    "object.setProps",
+    "paint.setFill",
+    "paint.setStroke",
+    "path.create",
+    "select.set",
+    "stroke.set",
+    "text.create"
+  ],
+  "params": {
+    "allowance": {"type": "number", "min": 0.1, "max": 100, "default": 10, "unit": "mm", "label": "Seam allowance"}
+  },
+  "commands": [
+    {
+      "id": "seam_allowance",
+      "label": "Seam Allowance",
+      "params": {
+        "allowance": {"type": "number", "min": 0.1, "max": 100, "default": 10, "unit": "mm", "label": "Seam allowance"}
+      },
+      "menu": {"context": [{"menu": "canvas", "when": "selection"}]}
+    },
+    {
+      "id": "gusset",
+      "label": "Gusset from Path",
+      "params": {
+        "width": {"type": "number", "min": 1, "max": 2000, "default": 60, "unit": "mm"},
+        "allowance": {"type": "number", "min": 0, "max": 100, "default": 10, "unit": "mm", "label": "Seam allowance"}
+      },
+      "menu": {"context": [{"menu": "canvas", "when": "oneObject"}]}
+    }
+  ]
+}
