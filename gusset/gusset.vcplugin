@@ -1,0 +1,12 @@
+{
+  "id": "gs.hraba.gusset",
+  "name": "Gusset from Path",
+  "kind": "filter",
+  "runtime": "js",
+  "script": "gusset.js",
+  "description": "Unrolls a panel's seam line into a gusset strip with matching numbers, segment lengths and notches.",
+  "params": {
+    "width": {"type": "number", "min": 1, "max": 2000, "default": 60, "unit": "mm"},
+    "allowance": {"type": "number", "min": 0, "max": 100, "default": 10, "unit": "mm", "label": "Seam allowance"}
+  }
+}
