@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - master
+    tags:
+      - v*
 
   pull_request:
 
@@ -22,6 +24,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Check that the tag matches the version in Cargo.toml
+        if: github.ref_type == 'tag'
+        run: grep -Fx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
       - name: Install Nix
         uses: cachix/install-nix-action@v32
       - name: Install devenv
@@ -36,3 +41,28 @@ jobs:
           echo "VECTORCRAFT_CLI=$PWD/$name/vectorcraft-cli" >> "$GITHUB_ENV"
       - name: Check formatting, lints and tests
         run: devenv test
+      - name: Keep the tested plug-in for the release
+        if: github.ref_type == 'tag'
+        uses: actions/upload-artifact@v7
+        with:
+          name: plug-in
+          path: target/wasm32-unknown-unknown/release/myog.wasm
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag' && github.triggering_actor == github.repository_owner
+    needs: check
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: plug-in
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" myog.wasm --verify-tag --generate-notes

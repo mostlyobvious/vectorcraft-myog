@@ -6,14 +6,8 @@ marks to pattern pieces, and turns a panel's outline into the gusset strip that 
 
 ## Install
 
-1. Install [devenv](https://devenv.sh), which provides the build tools, then build the plug-in:
-
-   ```
-   devenv shell -- cargo build --release --target wasm32-unknown-unknown
-   ```
-
-2. In VectorCraft, choose **Object › Plug-ins › Install Plug-in…** and pick
-   `target/wasm32-unknown-unknown/release/myog.wasm`.
+1. Download `myog.wasm` from the [latest release](https://github.com/mostlyobvious/vectorcraft-myog/releases/latest).
+2. In VectorCraft, choose **Object › Plug-ins › Install Plug-in…** and pick the downloaded file.
 3. Approve the permissions. VectorCraft asks again after each change to the plug-in.
 
 ## Seam Allowance
@@ -63,6 +57,16 @@ The idea comes from the
 [Unroll to Straight extension](https://github.com/pricklygorse/Inkscape-Unroll-to-Straight-Extension) for Inkscape by
 [Prickly Gorse](https://www.myogtutorials.com). The code here is written from scratch.
 
+## Build from source
+
+Install [devenv](https://devenv.sh), which provides the build tools, then build the plug-in:
+
+```
+devenv shell -- cargo build --release --target wasm32-unknown-unknown
+```
+
+The plug-in is in `target/wasm32-unknown-unknown/release/myog.wasm`.
+
 ## Tests
 
 The tests build the plug-in and run it inside VectorCraft's command-line tool, without touching installed plug-ins or
@@ -100,6 +104,20 @@ caught. Add those to `.cargo/mutants.toml` too; this finds them:
 ```
 grep -l "could not compile" mutants.out/log/*.log
 ```
+
+## Release
+
+Set the new version in `Cargo.toml`, build the plug-in to update `Cargo.lock`, commit both files and push `master`. Then
+push a tag with the same version:
+
+```
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+GitHub Actions runs the checks on the tagged commit, then publishes a release with the `myog.wasm` it tested. If a check
+fails, the tag doesn't match the version in `Cargo.toml`, or someone other than the repository's owner pushed the tag,
+nothing is published.
 
 ## How VectorCraft behaves
 
