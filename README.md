@@ -1,10 +1,12 @@
 # VectorCraft plug-in for sewing patterns
 
-Adds two commands to **Object › Plug-ins › Sewing** and to the menu that opens when you right-click a selected shape.
+Adds seam allowances and alignment marks to pattern pieces, and turns a panel's outline into the gusset strip that sews
+around it. Its two commands are in **Object › Plug-ins › Sewing** and in the menu that opens when you right-click a
+selected shape.
 
 ## Install
 
-1. Build the plug-in:
+1. Install [devenv](https://devenv.sh), which provides the build tools, then build the plug-in:
 
    ```
    devenv shell -- cargo build --release --target wasm32-unknown-unknown
@@ -16,9 +18,9 @@ Adds two commands to **Object › Plug-ins › Sewing** and to the menu that ope
 
 ## Seam Allowance
 
-Draw each piece at its finished size, select one or more, and choose **Seam Allowance**. Each shape becomes a group with
-its seam line, a grey cutting line around it, and red alignment marks. The group takes the shape's name. Shapes
-with holes are refused.
+Draw each piece at its finished size, select one or more, and choose **Seam Allowance**. The allowance is 10 mm unless
+you change it. Each shape becomes a group with its seam line, a grey cutting line around it, and red alignment marks.
+The group takes the shape's name. Shapes with holes are refused.
 
 Leave a shape open where the piece has no seam, such as the opening of a bag. That side is cut without an allowance. On
 an open shape, the cutting line crosses itself inside notches and inward curves narrower than twice the allowance.
@@ -37,7 +39,8 @@ After changing the seam line, select the whole group and run the command again t
 ## Gusset from Path
 
 Turns the seam line of a side panel into the strip that sews around it. Select one panel, with or without its allowance.
-The panel can be open, for a bag without a gusset across the top.
+The panel can be open, for a bag without a gusset across the top. The strip is 60 mm wide, with a 10 mm allowance on
+every side, unless you change them.
 
 The strip appears 40 mm below the panel. Each point on the seam line gets a number on the panel, and the same number and
 a notch on the strip. The strip also shows the length of each segment. To add a notch, add a point to the seam line
@@ -66,7 +69,7 @@ Before committing, check formatting, run the Clippy linter and run the tests wit
 devenv test
 ```
 
-It stops at the first failure. GitHub Actions runs the same command on pull requests and on `master`. To fix formatting:
+GitHub Actions runs the same command on pull requests and on `master`. It stops at the first failure. To fix formatting:
 
 ```
 devenv shell -- cargo fmt
@@ -81,7 +84,7 @@ devenv shell -- cargo mutants -j 6
 
 `mutants.out/missed.txt` lists the changes no test noticed, and should be empty. `.cargo/mutants.toml` leaves out
 changes that make no difference. The tests build the plug-in themselves, so a change that doesn't compile counts as
-caught. Leave those out too; this finds them:
+caught. Add those to `.cargo/mutants.toml` too; this finds them:
 
 ```
 grep -l "could not compile" mutants.out/log/*.log
@@ -103,8 +106,8 @@ Checked with VectorCraft 0.25.3. Its plug-in guide is `docs/plugins.md` in
 - A run may use 50 million instructions, plus 4,000 for each byte of the selected shapes' data. Each command call costs
   10,000. VectorCraft stops a run that goes over and changes nothing in the drawing. 24 pieces use 77 to 91 million of
   the 121 million they are allowed.
-- VectorCraft charges for a function's whole body, even when only part of it runs. Replacing `hypot` with a square root
-  brought 24 open pieces from 130 to 77 million.
+- VectorCraft charges for a function's whole body, even when only part of it runs. Use a square root instead of
+  `hypot`, which costs more.
 
 ## To do
 
