@@ -7,6 +7,11 @@ pub const WHITE: Color = [0xff; 3];
 pub const GREY: Color = [0xbb; 3];
 pub const RED: Color = [0xe6, 0, 0];
 
+pub enum Joins {
+    Miter,
+    Round,
+}
+
 const LINE_WIDTH: f64 = 1.0;
 
 const MANIFEST: &str = include_str!("manifest.json");
@@ -40,8 +45,12 @@ pub fn outline(name: &str, path: &str, color: Color) -> Value {
     id
 }
 
-pub fn offset(id: &Value, distance: f64, joins: &str) -> Value {
+pub fn offset(id: &Value, distance: f64, joins: Joins) -> Value {
     call("select.set", json!({"ids": [id]}));
+    let joins = match joins {
+        Joins::Miter => "miter",
+        Joins::Round => "round",
+    };
     let args = json!({"offset": distance, "joins": joins});
     call("object.path.offsetPath", args)["ids"][0].take()
 }
