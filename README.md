@@ -59,6 +59,10 @@ point.
 The strip does not follow later changes to the panel. Delete the strip and the panel's numbers, then run the command
 again.
 
+The idea comes from the
+[Unroll to Straight extension](https://github.com/pricklygorse/Inkscape-Unroll-to-Straight-Extension) for Inkscape by
+[Prickly Gorse](https://www.myogtutorials.com). The code here is written from scratch.
+
 ## Tests
 
 The tests build the plug-in and run it inside VectorCraft's command-line tool, without touching installed plug-ins or
