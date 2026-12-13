@@ -66,7 +66,7 @@ Before committing, check formatting, run the Clippy linter and run the tests wit
 devenv test
 ```
 
-It stops at the first failure. To fix formatting:
+It stops at the first failure. GitHub Actions runs the same command on pull requests and on `master`. To fix formatting:
 
 ```
 devenv shell -- cargo fmt

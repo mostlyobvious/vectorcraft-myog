@@ -1,0 +1,38 @@
+name: Checks
+
+on:
+  push:
+    branches:
+      - master
+
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: macos-latest
+
+    env:
+      VECTORCRAFT_VERSION: 0.25.3
+      VECTORCRAFT_SHA256: b5ade5891b24b27aed8a4f854d8a06fe95c24c2031d334a6e579f82bd0fc3631
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Nix
+        uses: cachix/install-nix-action@v32
+      - name: Install devenv
+        run: nix profile install nixpkgs#devenv
+      - name: Install VectorCraft's command-line tool
+        working-directory: ${{ runner.temp }}
+        run: |
+          name="vectorcraft-cli-$VECTORCRAFT_VERSION-macos-universal"
+          curl -fsSLO "https://github.com/storytold/vectorcraft/releases/download/v$VECTORCRAFT_VERSION/$name.zip"
+          echo "$VECTORCRAFT_SHA256  $name.zip" | shasum -a 256 --check
+          unzip -q "$name.zip"
+          echo "VECTORCRAFT_CLI=$PWD/$name/vectorcraft-cli" >> "$GITHUB_ENV"
+      - name: Check formatting, lints and tests
+        run: devenv test
