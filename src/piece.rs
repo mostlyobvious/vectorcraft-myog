@@ -1,7 +1,5 @@
 use crate::seam::{Curve, MM, Seam, Segment, Vector, cross, dot, line, norm, scale, subtract};
 
-/// A pattern piece: its seam line, and the cutting line one allowance outside it. An open seam line
-/// leaves out the piece's opening, which is cut without an allowance.
 pub struct Piece {
     seam: Seam,
     outward: f64,
@@ -38,8 +36,6 @@ impl Piece {
         }
     }
 
-    /// None for a closed seam line: VectorCraft's own offset also copes with tight inward curves,
-    /// where this line would cross itself, but it can't leave a side out.
     pub fn cutting_line(&self) -> Option<Vec<Curve>> {
         if self.seam.closed {
             return None;
@@ -60,14 +56,11 @@ impl Piece {
         Some(curves)
     }
 
-    /// A tip too narrow for the cutting lines to meet. Offset Path would cut it off at the seam line.
     pub fn has_narrow_tip(&self) -> bool {
         let past_the_seam = |corner: &Corner| corner.cut.is_none() && corner.before > 1.0;
         self.corners.iter().any(past_the_seam)
     }
 
-    /// Marks at the points to line up when sewing. Square corners between straight segments line up
-    /// by themselves.
     pub fn marks_at_corners(&self) -> Vec<Mark> {
         let count = self.seam.segments.len();
         let first = if self.seam.closed { 0 } else { 1 };
@@ -76,7 +69,6 @@ impl Piece {
             .collect()
     }
 
-    /// Marks where a segment of another piece ends partway along one of this piece's.
     pub fn marks_where_others_end<'a>(&self, others: impl Iterator<Item = &'a Self>) -> Vec<Mark> {
         let mut ends: Vec<(usize, f64)> = Vec::new();
         for (segment, length) in others.flat_map(|other| ends_along(&self.seam, &other.seam)) {
@@ -105,6 +97,7 @@ impl Piece {
         let turn = cross(arriving, leaving)
             .atan2(dot(arriving, leaving))
             .to_degrees();
+        // Square corners between straight segments line up by themselves.
         if before.is_straight() && after.is_straight() && (turn.abs() - 90.0).abs() < 1.0 {
             return Vec::new();
         }

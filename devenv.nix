@@ -11,7 +11,6 @@
     targets = [ "wasm32-unknown-unknown" ];
   };
 
-  # A native build of the plug-in is empty, so Clippy checks it for WebAssembly and the tests natively.
   enterTest = ''
     cargo fmt --check
     nixfmt --check devenv.nix

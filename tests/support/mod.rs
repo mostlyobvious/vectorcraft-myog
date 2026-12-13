@@ -57,7 +57,6 @@ impl Drawing {
             .collect()
     }
 
-    /// Where the middle of each object in a group is, in the order they were drawn.
     pub fn centres(&self, group: &str) -> Vec<(&str, Point)> {
         self.find(group)["children"]
             .as_array()
@@ -68,12 +67,10 @@ impl Drawing {
             .collect()
     }
 
-    /// The points of the only object with this name.
     pub fn points(&self, name: &str) -> Vec<Point> {
         self.lines(name).concat()
     }
 
-    /// The points of each line in the objects with this name.
     pub fn lines(&self, name: &str) -> Vec<Vec<Point>> {
         let points = |curves: Vec<[Point; 4]>| {
             let mut points: Vec<_> = curves
@@ -92,7 +89,6 @@ impl Drawing {
         self.curves(name).into_iter().map(points).collect()
     }
 
-    /// How far points spread along the curved parts of an object are from a centre.
     pub fn distances_along_curves(&self, name: &str, centre: Point) -> Vec<f64> {
         self.curves(name)
             .concat()
@@ -173,7 +169,6 @@ pub fn rounded_millimetres(points: f64) -> f64 {
     (points / MM * 10.0).round() / 10.0
 }
 
-/// Printed only when a test fails: the last shape is the one it failed on.
 pub fn panel(path: &str) -> Value {
     println!("Shape: {path}");
     json!({"command": "path.create", "params": {"d": in_points(path)}})

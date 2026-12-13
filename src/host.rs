@@ -46,7 +46,6 @@ pub fn offset(id: &Value, distance: f64, joins: &str) -> Value {
     call("object.path.offsetPath", args)["ids"][0].take()
 }
 
-/// `objectOnly` keeps the colours the user has chosen for the next shape they draw.
 pub fn style(id: &Value, name: &str, color: Color) {
     call(
         "paint.setFill",
@@ -63,7 +62,6 @@ pub fn style(id: &Value, name: &str, color: Color) {
     rename(id, name);
 }
 
-/// The same line as `style` gives, for an object in the plug-in's output.
 pub fn stroke(color: Color) -> Value {
     let [r, g, b] = color.map(|part| f64::from(part) / 255.0);
     json!({"paint": {"type": "solid", "color": {"model": "rgb", "r": r, "g": g, "b": b}}, "width": LINE_WIDTH})

@@ -22,7 +22,6 @@ pub struct SeamPoint {
 }
 
 impl Seam {
-    /// None unless the object is a single line.
     pub fn from_object(object: &Value) -> Option<Self> {
         let [path] = object["path"]["subpaths"].as_array()?.as_slice() else {
             return None;
@@ -39,7 +38,6 @@ impl Seam {
         Some(Self { closed, segments })
     }
 
-    /// The straight side from the end of an open seam line back to its start.
     pub fn opening(&self) -> Option<Segment> {
         let [first, .., last] = self.segments.as_slice() else {
             return None;
@@ -158,7 +156,6 @@ impl Segment {
         add(add(point_at(&self.curve, on_segment), along), aside)
     }
 
-    /// The segment moved sideways, between two positions.
     pub fn offset(&self, distance: f64, from: f64, to: f64) -> Vec<Curve> {
         const PIECES: usize = 6;
         let beside = |position| self.beside(position, distance);
@@ -223,7 +220,6 @@ pub fn lies_inside(outline: &[Vector], other: &[Vector]) -> bool {
     outline.iter().all(|point| surrounds(other, *point))
 }
 
-/// Points along an object's line, close enough together to follow its curves.
 pub fn outline(object: &Value) -> Vec<Vector> {
     const STEPS: usize = 8;
     let anchors: Vec<_> = object["path"]["subpaths"]

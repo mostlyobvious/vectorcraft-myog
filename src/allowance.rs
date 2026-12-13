@@ -19,7 +19,6 @@ pub fn run(selected: &[Value], allowance: f64) -> Result<Vec<Value>, &'static st
         .map(|mark| json!({"id": mark["id"]}))
         .collect();
     for (i, (seam, piece)) in seams.iter().zip(&pieces).enumerate() {
-        // A piece made earlier keeps its group; only its cutting line and marks are replaced.
         if seam["name"] != SEAM_LINE {
             host::group(
                 seam["name"].as_str().unwrap_or("Piece"),
