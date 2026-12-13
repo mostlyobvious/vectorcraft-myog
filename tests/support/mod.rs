@@ -175,7 +175,7 @@ pub fn panel(path: &str) -> Value {
 }
 
 pub fn run(command: &str, params: Value) -> Value {
-    json!({"command": format!("plugin.gs.hraba.sewing.{command}"), "params": {"params": params}})
+    json!({"command": format!("plugin.gs.hraba.myog.{command}"), "params": {"params": params}})
 }
 
 pub fn draw(steps: &[Value]) -> Result<Drawing, String> {
@@ -256,6 +256,6 @@ static PLUGIN: LazyLock<&str> = LazyLock::new(|| {
     assert!(built.success());
     concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/target/wasm32-unknown-unknown/release/sewing.wasm"
+        "/target/wasm32-unknown-unknown/release/myog.wasm"
     )
 });

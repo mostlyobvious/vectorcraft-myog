@@ -1,8 +1,8 @@
-# VectorCraft plug-in for sewing patterns
+# VectorCraft plug-in for MYOG sewing patterns
 
-Adds seam allowances and alignment marks to pattern pieces, and turns a panel's outline into the gusset strip that sews
-around it. Its two commands are in **Object › Plug-ins › Sewing** and in the menu that opens when you right-click a
-selected shape.
+For sewing your own bags and outdoor gear: MYOG is short for "make your own gear". Adds seam allowances and alignment
+marks to pattern pieces, and turns a panel's outline into the gusset strip that sews around it. Its two commands are in
+**Object › Plug-ins › MYOG** and in the menu that opens when you right-click a selected shape.
 
 ## Install
 
@@ -13,7 +13,7 @@ selected shape.
    ```
 
 2. In VectorCraft, choose **Object › Plug-ins › Install Plug-in…** and pick
-   `target/wasm32-unknown-unknown/release/sewing.wasm`.
+   `target/wasm32-unknown-unknown/release/myog.wasm`.
 3. Approve the permissions. VectorCraft asks again after each change to the plug-in.
 
 ## Seam Allowance

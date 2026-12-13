@@ -1,8 +1,8 @@
 {
   "abi": 1,
   "api": 2,
-  "id": "gs.hraba.sewing",
-  "name": "Sewing",
+  "id": "gs.hraba.myog",
+  "name": "MYOG",
   "kind": "filter",
   "description": "Adds seam allowances and alignment marks to pattern pieces and unrolls panels into gussets.",
   "permissions": ["doc.read", "doc.write", "commands"],
