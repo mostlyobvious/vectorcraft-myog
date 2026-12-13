@@ -57,3 +57,18 @@ devenv shell -- cargo test
 ```
 
 Set `VECTORCRAFT_CLI` when VectorCraft is not in `/Applications`.
+
+To find code the tests don't check, let `cargo-mutants` break it one small change at a time:
+
+```
+cd sewing
+devenv shell -- cargo mutants -j 6
+```
+
+`mutants.out/missed.txt` lists the changes no test noticed, and should be empty. `sewing/.cargo/mutants.toml` leaves out
+changes that make no difference. The tests build the plug-in themselves, so a change that doesn't compile counts as
+caught. Leave those out too; this finds them:
+
+```
+grep -l "could not compile" mutants.out/log/*.log
+```
