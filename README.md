@@ -59,6 +59,32 @@ The idea comes from the
 [Unroll to Straight extension](https://github.com/pricklygorse/Inkscape-Unroll-to-Straight-Extension) for Inkscape by
 [Prickly Gorse](https://www.myogtutorials.com). The code here is written from scratch.
 
+## Print on A4
+
+VectorCraft can split a large pattern across several A4 sheets. Set the artboard to a size that fills them:
+
+| Sheets (across × down) | Artboard      |
+| ---------------------- | ------------- |
+| 1 × 1                  | 200 × 287 mm  |
+| 2 × 1                  | 390 × 287 mm  |
+| 2 × 2                  | 390 × 564 mm  |
+| One more across        | 190 mm wider  |
+| One more down          | 277 mm taller |
+
+1. In **File › Print**, choose A4 portrait and **Tile Imageable Areas** at 100% scale, with a 5 mm unprintable margin
+   and a 10 mm overlap.
+2. Turn on **View › Show Print Tiling** to see the sheets. Move pieces that fit on one sheet off the joins.
+3. Draw a few small crosses in the middle of each overlap, so they print on both sheets. The first overlaps are centred
+   195 mm from the artboard's left edge and 282 mm from its top.
+4. Draw a 100 mm square to check the scale, then print. Keep the scale at 100% in your printer's own dialog too.
+5. Measure the square, then line up the crosses and tape the sheets together. Don't line up the paper edges: a printer
+   can shift each sheet slightly.
+
+In a test print on 2 × 2 sheets, lines were off by up to 1 mm at the joins.
+
+Lines are centred on the exact size. Measure from the middle of one line to the middle of the other, and cut along the
+middle of the cutting line.
+
 ## Build from source
 
 Install [devenv](https://devenv.sh), which provides the build tools, then build the plug-in:
@@ -141,16 +167,6 @@ Checked with VectorCraft 0.25.3. Its plug-in guide is `docs/plugins.md` in
   `hypot`, which costs more.
 
 ## To do
-
-Before the first release:
-
-- [ ] Run both commands from VectorCraft's menus. The tests only use its command-line tool.
-- [ ] Print a pattern on A4 and measure it with a ruler.
-- [ ] Describe printing on A4 sheets: **Tile Imageable Areas** at 100% scale, with a 5 mm margin and a 10 mm overlap. An
-  artboard of 200 × 287 mm fills one sheet. Each extra column adds 190 mm and each extra row 277 mm, so 2 × 2 sheets
-  take 390 × 564 mm.
-
-Later:
 
 - [ ] Set a different allowance for each edge, such as a wider one at a hem. VectorCraft doesn't tell plug-ins which
   edge is selected, so edges would be picked by number.
