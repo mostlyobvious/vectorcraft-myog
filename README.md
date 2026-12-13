@@ -47,7 +47,8 @@ every side, unless you change them.
 
 The strip appears 40 mm below the panel. Each point on the seam line gets a number on the panel, and the same number and
 a notch on the strip. The strip also shows the length of each segment. To add a notch, add a point to the seam line
-before running the command.
+before running the command. A panel with more than about 50 points goes over VectorCraft's instruction limit, and
+nothing is drawn.
 
 A closed panel starts and ends at point 1, so the strip's ends join there. To move the join, start the path at another
 point.

@@ -59,12 +59,6 @@ impl Drawing {
     /// Where the middle of each object in a group is, in the order they were drawn.
     pub fn centres(&self, group: &str) -> Vec<(&str, Point)> {
         let children = self.find(group)["children"].as_array().unwrap();
-        let centre = |child: &Value| {
-            [("x", "width"), ("y", "height")].map(|(start, size)| {
-                let [start, size] = [start, size].map(|key| child["bounds"][key].as_f64().unwrap());
-                rounded_millimetres(start + size / 2.0)
-            })
-        };
         children
             .iter()
             .rev()
@@ -163,7 +157,14 @@ impl Drawing {
     }
 }
 
-fn rounded_millimetres(points: f64) -> f64 {
+pub fn centre(object: &Value) -> Point {
+    [("x", "width"), ("y", "height")].map(|(start, size)| {
+        let [start, size] = [start, size].map(|key| object["bounds"][key].as_f64().unwrap());
+        rounded_millimetres(start + size / 2.0)
+    })
+}
+
+pub fn rounded_millimetres(points: f64) -> f64 {
     (points / MM * 10.0).round() / 10.0
 }
 

@@ -29,10 +29,17 @@ fn number_panel(seam: &Seam) {
         .enumerate()
         .map(|(i, point)| {
             let position = [0, 1].map(|axis| point.position[axis] + point.inward[axis] * 8.0 * MM);
-            host::text(&(i + 1).to_string(), position, TEXT_SIZE)
+            marker(i + 1, position, TEXT_SIZE)
         })
         .collect();
     host::group("Panel numbers", numbers);
+}
+
+fn marker(number: usize, centre: [f64; 2], width: f64) -> Value {
+    let number = number.to_string();
+    let circle = host::circle(centre, width / 2.0, host::BLACK);
+    let text = host::text(&number, centre, width * 0.7, host::WHITE);
+    host::group(&number, vec![circle, text])
 }
 
 fn draw(seam: &Seam, [left, top]: [f64; 2], width: f64, allowance: f64) {
@@ -51,17 +58,17 @@ fn draw(seam: &Seam, [left, top]: [f64; 2], width: f64, allowance: f64) {
         parts.push(host::outline("Gusset cut", &cut, host::GREY));
     }
 
-    let number = |number: usize, x: f64| {
-        host::text(&number.to_string(), [x, top + text_size * 0.6], text_size)
-    };
-    parts.push(number(1, left + text_size * 0.6));
+    let inset = text_size * 0.65;
+    let number = |number: usize, x: f64| marker(number, [x, top + inset], text_size);
+    parts.push(number(1, left + inset));
     let mut notches = String::new();
     let mut x = left;
     for (i, segment) in seam.segments.iter().enumerate() {
         let length = format!("{} mm", (segment.length / MM * 10.0).round() / 10.0);
         let size_that_fits = segment.length * 0.8 / (length.len() as f64 * 0.5);
         let middle = [x + segment.length / 2.0, (top + bottom) / 2.0];
-        parts.push(host::text(&length, middle, text_size.min(size_that_fits)));
+        let size = text_size.min(size_that_fits);
+        parts.push(host::text(&length, middle, size, host::BLACK));
         x += segment.length;
         if i + 1 < seam.segments.len() {
             parts.push(number(i + 2, x));
@@ -77,7 +84,7 @@ fn draw(seam: &Seam, [left, top]: [f64; 2], width: f64, allowance: f64) {
     } else {
         seam.segments.len() + 1
     };
-    parts.push(number(last, right - text_size * 0.6));
+    parts.push(number(last, right - inset));
     if allowance > 0.0 && !notches.is_empty() {
         parts.push(host::outline("Gusset notches", &notches, host::BLACK));
     }

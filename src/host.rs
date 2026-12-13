@@ -3,6 +3,7 @@ use serde_json::{Value, json};
 pub type Color = [u8; 3];
 
 pub const BLACK: Color = [0; 3];
+pub const WHITE: Color = [0xff; 3];
 pub const GREY: Color = [0xbb; 3];
 pub const RED: Color = [0xe6, 0, 0];
 
@@ -67,16 +68,33 @@ pub fn stroke(color: Color) -> Value {
     json!({"paint": {"type": "solid", "color": {"model": "rgb", "r": r, "g": g, "b": b}}, "width": LINE_WIDTH})
 }
 
-pub fn text(text: &str, [x, y]: [f64; 2], size: f64) -> Value {
+pub fn circle([x, y]: [f64; 2], radius: f64, color: Color) -> Value {
+    let (left, right) = (x - radius, x + radius);
+    let arc = format!("A{radius} {radius} 0 1 0");
+    let path = format!("M{left} {y} {arc} {right} {y} {arc} {left} {y} Z");
+    let id = call("path.create", json!({"d": path}))["id"].take();
+    call(
+        "paint.setFill",
+        json!({"id": id, "color": hex(color), "objectOnly": true}),
+    );
+    call(
+        "paint.setStroke",
+        json!({"id": id, "none": true, "objectOnly": true}),
+    );
+    id
+}
+
+pub fn text(text: &str, [x, y]: [f64; 2], size: f64, color: Color) -> Value {
     const HALF_DIGIT_HEIGHT: f64 = 0.33;
     let baseline = y + size * HALF_DIGIT_HEIGHT;
-    let args = json!({"text": text, "x": x, "y": baseline, "size": size, "justify": "center", "color": hex(BLACK)});
+    let args = json!({"text": text, "x": x, "y": baseline, "size": size, "justify": "center", "color": hex(color)});
     call("text.create", args)["id"].take()
 }
 
-pub fn group(name: &str, ids: Vec<Value>) {
+pub fn group(name: &str, ids: Vec<Value>) -> Value {
     let id = call("object.group", json!({"ids": ids}))["id"].take();
     rename(&id, name);
+    id
 }
 
 fn rename(id: &Value, name: &str) {

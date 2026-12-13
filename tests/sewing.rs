@@ -1,7 +1,7 @@
 mod support;
 
 use serde_json::{Value, json};
-use support::{Drawing, Point, draw, panel, run};
+use support::{Drawing, Point, centre, draw, panel, rounded_millimetres, run};
 
 const ROUNDED_SIDE_PANEL: &str = "M20 20 L120 20 C230 20 320 110 320 220 L320 520 L20 520 Z";
 const OPEN_TOP_SIDE_PANEL: &str = "M20 20 L20 320 L220 320 L220 20";
@@ -546,6 +546,49 @@ mod gusset {
     }
 
     #[test]
+    fn numbers_are_white_in_the_middle_of_black_circles() {
+        let drawing = draw(&[panel(OPEN_TOP_SIDE_PANEL), gusset(80, 10)]).unwrap();
+
+        for group in ["Panel numbers", "Gusset"] {
+            let markers: Vec<_> = drawing.find(group)["children"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(|object| object["children"].as_array())
+                .collect();
+            assert_eq!(markers.len(), 4);
+            for marker in markers {
+                let [number, circle] = marker.as_slice() else {
+                    panic!("{marker:?}");
+                };
+                assert_eq!(number["fill"], "#ffffff");
+                assert_eq!(circle["fill"], "#000000");
+                assert_eq!(circle["stroke"], "None");
+                let [[x, y], [circle_x, circle_y]] = [number, circle].map(centre);
+                assert!((x - circle_x).abs() < 0.2 && (y - circle_y).abs() < 0.2);
+                let [height, circle_height] =
+                    [number, circle].map(|it| it["bounds"]["height"].as_f64().unwrap());
+                assert!(height < circle_height, "{height} in {circle_height}");
+            }
+        }
+    }
+
+    #[test]
+    fn circles_are_7_mm_wide_and_shrink_on_a_narrow_strip() {
+        let circle = |drawing: &Drawing, group| {
+            let marker = &drawing.find(group)["children"].as_array().unwrap()[0];
+            rounded_millimetres(marker["bounds"]["width"].as_f64().unwrap())
+        };
+
+        let wide = draw(&[panel(OPEN_TOP_SIDE_PANEL), gusset(60, 0)]).unwrap();
+        let narrow = draw(&[panel(OPEN_TOP_SIDE_PANEL), gusset(12, 0)]).unwrap();
+
+        assert_eq!(circle(&wide, "Panel numbers"), 7.1);
+        assert_eq!(circle(&wide, "Gusset"), 7.1);
+        assert_eq!(circle(&narrow, "Gusset"), 4.0);
+    }
+
+    #[test]
     fn strip_without_seam_allowance_has_only_a_seam_line() {
         let drawing = draw(&[panel(ROUNDED_SIDE_PANEL), gusset(60, 0)]).unwrap();
 
@@ -566,10 +609,10 @@ mod gusset {
         assert_eq!(
             numbers,
             [
-                [24.0, 364.0],
-                [320.0, 364.0],
-                [520.0, 364.0],
-                [816.0, 364.0]
+                [25.0, 365.0],
+                [320.0, 365.0],
+                [520.0, 365.0],
+                [815.0, 365.0]
             ]
         );
     }
