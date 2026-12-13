@@ -31,6 +31,10 @@ another, select both pieces. The plug-in matches pieces that have two or more si
 
 After changing the seam line, select the whole group and run the command again to replace its cutting line and marks.
 
+> [!WARNING]
+> On a closed shape, a corner sharper than about 29° gets almost no allowance. A tip 10 mm wide and 200 mm long keeps
+> 0.25 mm of a 10 mm allowance. Check sharp corners before cutting fabric.
+
 ## Gusset from Path
 
 Turns the seam line of a side panel into the strip that sews around it. Select one panel, with or without its allowance.
@@ -72,3 +76,43 @@ caught. Leave those out too; this finds them:
 ```
 grep -l "could not compile" mutants.out/log/*.log
 ```
+
+## How VectorCraft behaves
+
+Checked with VectorCraft 0.25.3. Its plug-in guide is `docs/plugins.md` in
+[its repository](https://github.com/storytold/vectorcraft).
+
+- Plug-ins and commands work in points, also in a millimetre document. 1 mm is 72/25.4 points.
+- `object.path.offsetPath` takes no object ids. It offsets the selection, so call `select.set` first. The new line lands
+  in the same group as the original.
+- Offset Path can't leave a side out, so the plug-in calculates the cutting line of open shapes itself.
+- Offset Path cuts a corner off when its point would reach further than 4 times the allowance (`miterLimit`). This causes
+  the warning under [Seam Allowance](#seam-allowance).
+- `paint.setFill`, `paint.setStroke` and `stroke.set` also change the next shape you draw. Pass `objectOnly` to change
+  only the given object.
+- A run may use 50 million instructions, plus 4,000 for each byte of the selected shapes' data. Each command call costs
+  10,000. VectorCraft stops a run that goes over and changes nothing in the drawing. 24 pieces use 77 to 91 million of
+  the 121 million they are allowed.
+- VectorCraft charges for a function's whole body, even when only part of it runs. Replacing `hypot` with a square root
+  brought 24 open pieces from 130 to 77 million.
+
+## To do
+
+Fixes and checks:
+
+- [ ] Give sharp corners of closed shapes their full allowance.
+- [ ] Add a test that draws random open shapes and checks that the cutting line is never closer than the allowance,
+  except at the opening.
+- [ ] Run both commands from VectorCraft's menus. The tests only use its command-line tool.
+- [ ] Print a pattern on A4 and measure it with a ruler.
+- [ ] Describe printing on A4 sheets: **Tile Imageable Areas** at 100% scale, with a 5 mm margin and a 10 mm overlap. An
+  artboard of 200 × 287 mm fills one sheet. Each extra column adds 190 mm and each extra row 277 mm, so 2 × 2 sheets
+  take 390 × 564 mm.
+
+Features:
+
+- [ ] Compare the lengths of two edges that are sewn together.
+- [ ] Set a different allowance for each edge, such as a wider one at a hem.
+- [ ] Label pieces with their name, cut count, fabric and grain direction.
+- [ ] Mark drill holes, such as for strap and pocket positions.
+- [ ] Use named sizes, so that changing a bag's depth updates its pieces. Check first whether a plug-in can do this.
