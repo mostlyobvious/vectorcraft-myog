@@ -580,8 +580,9 @@ mod gusset {
             [[20.0, 360.0], [820.0, 360.0], [820.0, 440.0], [20.0, 440.0]]
         );
         let middle_of = |length: &str| -> Vec<[f64; 2]> {
-            let labels = drawing.centres("Gusset").into_iter();
-            labels
+            drawing
+                .centres("Gusset")
+                .into_iter()
                 .filter(|(name, _)| *name == length)
                 .map(|(_, centre)| centre.map(f64::round))
                 .collect()
@@ -633,8 +634,11 @@ mod gusset {
         let drawn_backwards = "M220 20 L220 320 L20 320 L20 20";
         let numbers = |shape| -> Vec<_> {
             let drawing = draw(&[panel(shape), gusset(80, 10)]).unwrap();
-            let centres = drawing.centres("Panel numbers").into_iter();
-            centres.map(|(_, centre)| centre.map(f64::round)).collect()
+            drawing
+                .centres("Panel numbers")
+                .into_iter()
+                .map(|(_, centre)| centre.map(f64::round))
+                .collect()
         };
 
         assert_eq!(
@@ -703,8 +707,9 @@ mod gusset {
     fn strips_numbers_are_under_its_top_edge_at_the_panels_points() {
         let drawing = draw(&[panel(OPEN_TOP_SIDE_PANEL), gusset(80, 10)]).unwrap();
 
-        let centres = drawing.centres("Gusset").into_iter();
-        let numbers: Vec<_> = centres
+        let numbers: Vec<_> = drawing
+            .centres("Gusset")
+            .into_iter()
             .filter(|(name, _)| name.parse::<u32>().is_ok())
             .map(|(_, centre)| centre.map(f64::round))
             .collect();
@@ -827,8 +832,11 @@ fn draw_together(panels: &[&str]) -> Drawing {
 }
 
 fn marks(drawing: &Drawing) -> Vec<[Point; 2]> {
-    let lines = drawing.lines("Alignment marks").into_iter();
-    lines.map(|line| line.try_into().unwrap()).collect()
+    drawing
+        .lines("Alignment marks")
+        .into_iter()
+        .map(|line| line.try_into().unwrap())
+        .collect()
 }
 
 fn lengths(drawing: &Drawing) -> Vec<&str> {

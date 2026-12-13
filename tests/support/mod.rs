@@ -21,8 +21,8 @@ impl Drawing {
             if node["name"] == name {
                 found.push(node);
             }
-            let children = node["children"].as_array();
-            children
+            node["children"]
+                .as_array()
                 .into_iter()
                 .flatten()
                 .for_each(|child| within(child, name, found));
@@ -48,8 +48,9 @@ impl Drawing {
 
     /// Names of the objects in a group, in the order they were drawn.
     pub fn contents(&self, group: &str) -> Vec<&str> {
-        let children = self.find(group)["children"].as_array().unwrap();
-        children
+        self.find(group)["children"]
+            .as_array()
+            .unwrap()
             .iter()
             .rev()
             .map(|child| child["name"].as_str().unwrap())
@@ -58,8 +59,9 @@ impl Drawing {
 
     /// Where the middle of each object in a group is, in the order they were drawn.
     pub fn centres(&self, group: &str) -> Vec<(&str, Point)> {
-        let children = self.find(group)["children"].as_array().unwrap();
-        children
+        self.find(group)["children"]
+            .as_array()
+            .unwrap()
             .iter()
             .rev()
             .map(|child| (child["name"].as_str().unwrap(), centre(child)))
@@ -74,8 +76,11 @@ impl Drawing {
     /// The points of each line in the objects with this name.
     pub fn lines(&self, name: &str) -> Vec<Vec<Point>> {
         let points = |curves: Vec<[Point; 4]>| {
-            let last = curves.last().map(|curve| curve[3]);
-            let mut points: Vec<_> = curves.iter().map(|curve| curve[0]).chain(last).collect();
+            let mut points: Vec<_> = curves
+                .iter()
+                .map(|curve| curve[0])
+                .chain(curves.last().map(|curve| curve[3]))
+                .collect();
             if points.first() == points.last() {
                 points.pop();
             }
@@ -89,18 +94,17 @@ impl Drawing {
 
     /// How far points spread along the curved parts of an object are from a centre.
     pub fn distances_along_curves(&self, name: &str, centre: Point) -> Vec<f64> {
-        let curved = |curve: &[Point; 4]| curve[0] != curve[1] || curve[2] != curve[3];
-        let curves = self.curves(name).concat();
-        let curves = curves.iter().filter(|curve| curved(curve));
-        curves
+        self.curves(name)
+            .concat()
+            .iter()
+            .filter(|curve| curve[0] != curve[1] || curve[2] != curve[3])
             .flat_map(|curve| {
                 (0..=4).map(|step| {
                     let t = f64::from(step) / 4.0;
                     let u = 1.0 - t;
                     let weights = [u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t];
                     let [x, y] = [0, 1].map(|axis| {
-                        let at = |i: usize| weights[i] * curve[i][axis];
-                        (0..4).map(at).sum::<f64>() - centre[axis] * MM
+                        (0..4).map(|i| weights[i] * curve[i][axis]).sum::<f64>() - centre[axis] * MM
                     });
                     rounded_millimetres(x.hypot(y))
                 })
@@ -134,9 +138,10 @@ impl Drawing {
         let curves = |subpath: &Value| {
             let anchors = subpath["anchors"].as_array().unwrap();
             let open = usize::from(subpath["closed"] != true);
-            let next = anchors.iter().cycle().skip(1);
-            let pairs = anchors.iter().zip(next).take(anchors.len() - open);
-            pairs
+            anchors
+                .iter()
+                .zip(anchors.iter().cycle().skip(1))
+                .take(anchors.len() - open)
                 .map(|(a, b)| {
                     [
                         point(a, "p"),
@@ -227,13 +232,13 @@ fn vectorcraft(steps: &[Value], file: &Path) -> Result<Value, String> {
     if !output.status.success() {
         return Err(String::from_utf8(output.stderr).unwrap());
     }
-    let mut inspected = output
+    Ok(output
         .stdout
         .split(|byte| *byte == b'\n')
         .filter_map(|line| serde_json::from_slice::<Value>(line).ok())
         .find(|reply| reply["command"] == "document.inspect")
-        .unwrap();
-    Ok(inspected["result"].take())
+        .unwrap()["result"]
+        .take())
 }
 
 fn in_points(path: &str) -> String {

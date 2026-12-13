@@ -29,12 +29,10 @@ impl Seam {
         };
         let closed = path["closed"] == true;
         let anchors = path["anchors"].as_array().map_or(&[][..], Vec::as_slice);
-        let next = anchors.iter().cycle().skip(1);
-        let count = anchors.len().saturating_sub(if closed { 0 } else { 1 });
         let segments = anchors
             .iter()
-            .zip(next)
-            .take(count)
+            .zip(anchors.iter().cycle().skip(1))
+            .take(anchors.len().saturating_sub(if closed { 0 } else { 1 }))
             .map(|(from, to)| Segment::between(from, to))
             .filter(|segment| segment.length > 0.01 * MM)
             .collect();
@@ -97,8 +95,11 @@ impl Seam {
 
     pub fn clockwise(&self) -> bool {
         let points = self.segments.iter().flat_map(|segment| segment.curve);
-        let next = points.clone().cycle().skip(1);
-        let doubled_area: f64 = points.zip(next).map(|(a, b)| cross(a, b)).sum();
+        let doubled_area: f64 = points
+            .clone()
+            .zip(points.cycle().skip(1))
+            .map(|(a, b)| cross(a, b))
+            .sum();
         doubled_area > 0.0
     }
 }
@@ -225,15 +226,16 @@ pub fn lies_inside(outline: &[Vector], other: &[Vector]) -> bool {
 /// Points along an object's line, close enough together to follow its curves.
 pub fn outline(object: &Value) -> Vec<Vector> {
     const STEPS: usize = 8;
-    let paths = object["path"]["subpaths"].as_array().into_iter().flatten();
-    let anchors: Vec<_> = paths
+    let anchors: Vec<_> = object["path"]["subpaths"]
+        .as_array()
+        .into_iter()
+        .flatten()
         .filter_map(|path| path["anchors"].as_array())
         .flatten()
         .collect();
-    let next = anchors.iter().cycle().skip(1);
     anchors
         .iter()
-        .zip(next)
+        .zip(anchors.iter().cycle().skip(1))
         .flat_map(|(from, to)| {
             let curve = curve_between(from, to);
             (0..STEPS).map(move |step| point_at(&curve, step as f64 / STEPS as f64))
@@ -243,10 +245,12 @@ pub fn outline(object: &Value) -> Vec<Vector> {
 
 /// A point is inside when a line from it to the right crosses the outline an odd number of times.
 fn surrounds(outline: &[Vector], [x, y]: Vector) -> bool {
-    let next = outline.iter().cycle().skip(1);
-    let crossed = outline.iter().zip(next).filter(|(a, b)| {
-        (a[1] > y) != (b[1] > y) && x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
-    });
+    let crossed = outline
+        .iter()
+        .zip(outline.iter().cycle().skip(1))
+        .filter(|(a, b)| {
+            (a[1] > y) != (b[1] > y) && x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
+        });
     crossed.count() % 2 == 1
 }
 

@@ -50,8 +50,10 @@ impl Piece {
             let [arriving, leaving] = [&self.corners[i], &self.corners[(i + 1) % count]];
             if arriving.cut.is_none() {
                 let (previous, previous_distance) = &self.outline[before(i, count)];
-                let end = previous.beside(arriving.before, *previous_distance);
-                curves.push(line(end, segment.beside(arriving.after, *distance)));
+                curves.push(line(
+                    previous.beside(arriving.before, *previous_distance),
+                    segment.beside(arriving.after, *distance),
+                ));
             }
             curves.extend(segment.offset(*distance, arriving.after, leaving.before));
         }
@@ -124,10 +126,8 @@ impl Piece {
         };
         let carried_on = |position| segment.beside(position, 0.0);
         let cutting_line = |position| other.beside(position, self.outward);
-        let along = cut
-            .and_then(|_| crossing([end, 1.0 - end], carried_on, cutting_line))
-            .map(|[position, _]| [point, carried_on(position)]);
-        along
+        cut.and_then(|_| crossing([end, 1.0 - end], carried_on, cutting_line))
+            .map(|[position, _]| [point, carried_on(position)])
             .into_iter()
             .chain([[point, segment.beside(end, self.outward)]])
             .collect()

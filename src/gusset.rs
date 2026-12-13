@@ -28,8 +28,11 @@ fn number_panel(seam: &Seam) {
         .iter()
         .enumerate()
         .map(|(i, point)| {
-            let position = [0, 1].map(|axis| point.position[axis] + point.inward[axis] * 8.0 * MM);
-            marker(i + 1, position, TEXT_SIZE)
+            marker(
+                i + 1,
+                [0, 1].map(|axis| point.position[axis] + point.inward[axis] * 8.0 * MM),
+                TEXT_SIZE,
+            )
         })
         .collect();
     host::group("Panel numbers", numbers);
@@ -37,25 +40,35 @@ fn number_panel(seam: &Seam) {
 
 fn marker(number: usize, centre: [f64; 2], width: f64) -> Value {
     let number = number.to_string();
-    let circle = host::circle(centre, width / 2.0, host::BLACK);
-    let text = host::text(&number, centre, width * 0.7, host::WHITE);
-    host::group(&number, vec![circle, text])
+    host::group(
+        &number,
+        vec![
+            host::circle(centre, width / 2.0, host::BLACK),
+            host::text(&number, centre, width * 0.7, host::WHITE),
+        ],
+    )
 }
 
 fn draw(seam: &Seam, [left, top]: [f64; 2], width: f64, allowance: f64) {
     let (right, bottom) = (left + seam.length(), top + width);
     let text_size = TEXT_SIZE.min(width / 3.0);
 
-    let seam_line = rectangle(left, top, right, bottom);
-    let mut parts = vec![host::outline("Gusset seam", &seam_line, host::BLACK)];
+    let mut parts = vec![host::outline(
+        "Gusset seam",
+        &rectangle(left, top, right, bottom),
+        host::BLACK,
+    )];
     if allowance > 0.0 {
-        let cut = rectangle(
-            left - allowance,
-            top - allowance,
-            right + allowance,
-            bottom + allowance,
-        );
-        parts.push(host::outline("Gusset cut", &cut, host::GREY));
+        parts.push(host::outline(
+            "Gusset cut",
+            &rectangle(
+                left - allowance,
+                top - allowance,
+                right + allowance,
+                bottom + allowance,
+            ),
+            host::GREY,
+        ));
     }
 
     let inset = text_size * 0.65;
@@ -66,9 +79,12 @@ fn draw(seam: &Seam, [left, top]: [f64; 2], width: f64, allowance: f64) {
     for (i, segment) in seam.segments.iter().enumerate() {
         let length = format!("{} mm", (segment.length / MM * 10.0).round() / 10.0);
         let size_that_fits = segment.length * 0.8 / (length.len() as f64 * 0.5);
-        let middle = [x + segment.length / 2.0, (top + bottom) / 2.0];
-        let size = text_size.min(size_that_fits);
-        parts.push(host::text(&length, middle, size, host::BLACK));
+        parts.push(host::text(
+            &length,
+            [x + segment.length / 2.0, (top + bottom) / 2.0],
+            text_size.min(size_that_fits),
+            host::BLACK,
+        ));
         x += segment.length;
         if i + 1 < seam.segments.len() {
             parts.push(number(i + 2, x));

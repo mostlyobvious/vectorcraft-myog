@@ -21,8 +21,10 @@ pub fn run(selected: &[Value], allowance: f64) -> Result<Vec<Value>, &'static st
     for (i, (seam, piece)) in seams.iter().zip(&pieces).enumerate() {
         // A piece made earlier keeps its group; only its cutting line and marks are replaced.
         if seam["name"] != SEAM_LINE {
-            let name = seam["name"].as_str().unwrap_or("Piece");
-            host::group(name, vec![seam["id"].clone()]);
+            host::group(
+                seam["name"].as_str().unwrap_or("Piece"),
+                vec![seam["id"].clone()],
+            );
         }
         // VectorCraft puts a new object just above the one listed before it, in the same group.
         objects.push(json!({"id": seam["id"], "name": SEAM_LINE}));
@@ -68,10 +70,9 @@ fn piece(shape: &Value, allowance: f64) -> Result<Piece, &'static str> {
 }
 
 fn closed_path(curves: &[Curve]) -> Value {
-    let previous = curves.iter().cycle().skip(curves.len() - 1);
     let anchors: Vec<_> = curves
         .iter()
-        .zip(previous)
+        .zip(curves.iter().cycle().skip(curves.len() - 1))
         .map(|(curve, previous)| {
             let mut anchor = json!({"p": curve[0]});
             if !is_straight(previous) {
