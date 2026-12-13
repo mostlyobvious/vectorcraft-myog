@@ -7,12 +7,11 @@ Adds two commands to **Object › Plug-ins › Sewing** and to the menu that ope
 1. Build the plug-in:
 
    ```
-   cd sewing
    devenv shell -- cargo build --release --target wasm32-unknown-unknown
    ```
 
 2. In VectorCraft, choose **Object › Plug-ins › Install Plug-in…** and pick
-   `sewing/target/wasm32-unknown-unknown/release/sewing.wasm`.
+   `target/wasm32-unknown-unknown/release/sewing.wasm`.
 3. Approve the permissions. VectorCraft asks again after each change to the plug-in.
 
 ## Seam Allowance
@@ -56,7 +55,6 @@ The tests build the plug-in and run it inside VectorCraft's command-line tool, w
 preferences:
 
 ```
-cd sewing
 devenv shell -- cargo test
 ```
 
@@ -65,11 +63,10 @@ Set `VECTORCRAFT_CLI` when VectorCraft is not in `/Applications`.
 To find code the tests don't check, let `cargo-mutants` break it one small change at a time:
 
 ```
-cd sewing
 devenv shell -- cargo mutants -j 6
 ```
 
-`mutants.out/missed.txt` lists the changes no test noticed, and should be empty. `sewing/.cargo/mutants.toml` leaves out
+`mutants.out/missed.txt` lists the changes no test noticed, and should be empty. `.cargo/mutants.toml` leaves out
 changes that make no difference. The tests build the plug-in themselves, so a change that doesn't compile counts as
 caught. Leave those out too; this finds them:
 
