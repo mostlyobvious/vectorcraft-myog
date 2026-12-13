@@ -4,6 +4,9 @@ Adds seam allowances and alignment marks to pattern pieces, and turns a panel's 
 around it. Its two commands are in **Object › Plug-ins › Sewing** and in the menu that opens when you right-click a
 selected shape.
 
+![A bag's side panel with an open top, a grey cutting line around it and red alignment marks where its corners start and
+end. Below it, the gusset strip, with the panel's points 1 to 6 and the length between them.](docs/example.svg)
+
 ## Install
 
 1. Install [devenv](https://devenv.sh), which provides the build tools, then build the plug-in:
