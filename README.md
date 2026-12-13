@@ -4,9 +4,6 @@ Adds seam allowances and alignment marks to pattern pieces, and turns a panel's 
 around it. Its two commands are in **Object › Plug-ins › Sewing** and in the menu that opens when you right-click a
 selected shape.
 
-![A bag's side panel with an open top, a grey cutting line around it and red alignment marks where its corners start and
-end. Below it, the gusset strip, with the panel's points 1 to 6 and the length between them.](docs/example.svg)
-
 ## Install
 
 1. Install [devenv](https://devenv.sh), which provides the build tools, then build the plug-in:
@@ -24,6 +21,9 @@ end. Below it, the gusset strip, with the panel's points 1 to 6 and the length b
 Draw each piece at its finished size, select one or more, and choose **Seam Allowance**. The allowance is 10 mm unless
 you change it. Each shape becomes a group with its seam line, a grey cutting line around it, and red alignment marks.
 The group takes the shape's name. Shapes with holes are refused.
+
+![A bag's side panel with an open top, a grey cutting line around it and red alignment marks where its corners start and
+end.](docs/seam-allowance.svg)
 
 Leave a shape open where the piece has no seam, such as the opening of a bag. That side is cut without an allowance. On
 an open shape, the cutting line crosses itself inside notches and inward curves narrower than twice the allowance.
@@ -44,6 +44,9 @@ After changing the seam line, select the whole group and run the command again t
 Turns the seam line of a side panel into the strip that sews around it. Select one panel, with or without its allowance.
 The panel can be open, for a bag without a gusset across the top. The strip is 60 mm wide, with a 10 mm allowance on
 every side, unless you change them.
+
+![A side panel with its points numbered 1 to 6. Below it, the gusset strip, with the same numbers and the length between
+them.](docs/gusset.svg)
 
 The strip appears 40 mm below the panel. Each point on the seam line gets a number on the panel, and the same number and
 a notch on the strip. The strip also shows the length of each segment. To add a notch, add a point to the seam line
