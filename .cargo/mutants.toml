@@ -12,4 +12,7 @@ exclude_re = [
 
     # Only a seam line without any area differs, and it has no outside.
     'replace > with >= in Seam::clockwise',
+
+    # A line to the left crosses the outline an odd number of times exactly when one to the right does.
+    'replace < with (<=|>) in surrounds',
 ]

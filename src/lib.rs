@@ -9,6 +9,7 @@ mod seam;
 
 use serde_json::{Value, json};
 
+const SEAM_LINE: &str = "Seam line";
 const CUTTING_LINE: &str = "Cutting line";
 const MARKS: &str = "Alignment marks";
 
@@ -56,6 +57,23 @@ fn run(input: &Value, params: &Value) -> Result<Vec<Value>, &'static str> {
     }
 }
 
-fn is_seam(object: &Value) -> bool {
-    object["name"] != CUTTING_LINE && object["name"] != MARKS
+/// Splits the selected shapes into pattern pieces and marks drawn inside them, such as drill holes.
+/// A piece that already has an allowance stays one, also when it lies on top of another.
+fn pieces_and_marks(selected: &[Value]) -> (Vec<&Value>, Vec<&Value>) {
+    let drawn = |object: &&Value| object["name"] != CUTTING_LINE && object["name"] != MARKS;
+    let shapes: Vec<_> = selected.iter().filter(drawn).collect();
+    let outlines: Vec<_> = shapes.iter().map(|shape| seam::outline(shape)).collect();
+    let inside_another = |i: usize| {
+        let mut others = (0..shapes.len()).filter(|other| *other != i);
+        others.any(|other| seam::lies_inside(&outlines[i], &outlines[other]))
+    };
+    let (mut pieces, mut marks) = (Vec::new(), Vec::new());
+    for (i, shape) in shapes.iter().enumerate() {
+        if shape["name"] == SEAM_LINE || !inside_another(i) {
+            pieces.push(*shape);
+        } else {
+            marks.push(*shape);
+        }
+    }
+    (pieces, marks)
 }

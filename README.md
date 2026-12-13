@@ -29,6 +29,9 @@ another, select both pieces. The plug-in matches pieces that have two or more si
 
 After changing the seam line, select the whole group and run the command again to replace its cutting line and marks.
 
+Shapes drawn inside a selected piece, such as drill holes and fold lines, are left alone. To add an allowance to a piece
+that lies on top of another, such as a pocket on a panel, select only the top piece the first time.
+
 When a closed shape has a corner sharper than about 29°, its cutting line gets rounded outside corners. That gives the
 sharp corner its full allowance without a long spike.
 
@@ -132,27 +135,22 @@ Checked with VectorCraft 0.25.3. Its plug-in guide is `docs/plugins.md` in
 - `paint.setFill`, `paint.setStroke` and `stroke.set` also change the next shape you draw. Pass `objectOnly` to change
   only the given object.
 - A run may use 50 million instructions, plus 4,000 for each byte of the selected shapes' data. Each command call costs
-  10,000. VectorCraft stops a run that goes over and changes nothing in the drawing. 24 pieces use 77 to 91 million of
-  the 121 million they are allowed.
+  10,000. VectorCraft stops a run that goes over and changes nothing in the drawing. Seam Allowance handled 31 pieces
+  with four sides and one round corner in one run, but not 32.
 - VectorCraft charges for a function's whole body, even when only part of it runs. Use a square root instead of
   `hypot`, which costs more.
 
 ## To do
 
-Fixes and checks:
+Before the first release:
 
-- [ ] Add a test that draws random open shapes and checks that the cutting line is never closer than the allowance,
-  except at the opening.
 - [ ] Run both commands from VectorCraft's menus. The tests only use its command-line tool.
 - [ ] Print a pattern on A4 and measure it with a ruler.
 - [ ] Describe printing on A4 sheets: **Tile Imageable Areas** at 100% scale, with a 5 mm margin and a 10 mm overlap. An
   artboard of 200 × 287 mm fills one sheet. Each extra column adds 190 mm and each extra row 277 mm, so 2 × 2 sheets
   take 390 × 564 mm.
 
-Features:
+Later:
 
-- [ ] Compare the lengths of two edges that are sewn together.
-- [ ] Set a different allowance for each edge, such as a wider one at a hem.
-- [ ] Label pieces with their name, cut count, fabric and grain direction.
-- [ ] Mark drill holes, such as for strap and pocket positions.
-- [ ] Use named sizes, so that changing a bag's depth updates its pieces. Check first whether a plug-in can do this.
+- [ ] Set a different allowance for each edge, such as a wider one at a hem. VectorCraft doesn't tell plug-ins which
+  edge is selected, so edges would be picked by number.

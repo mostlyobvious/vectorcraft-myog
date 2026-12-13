@@ -105,17 +105,7 @@ impl Seam {
 
 impl Segment {
     fn between(from: &Value, to: &Value) -> Self {
-        let handle = |anchor: &Value, name: &str| {
-            vector(&anchor[name])
-                .or(vector(&anchor["p"]))
-                .unwrap_or_default()
-        };
-        let curve = [
-            handle(from, "p"),
-            handle(from, "out"),
-            handle(to, "in"),
-            handle(to, "p"),
-        ];
+        let curve = curve_between(from, to);
         Self {
             length: length_until(&curve, 1.0),
             curve,
@@ -226,6 +216,52 @@ impl Segment {
             .rfind(|v| norm(*v) > 0.0)
             .map_or([0.0; 2], unit)
     }
+}
+
+pub fn lies_inside(outline: &[Vector], other: &[Vector]) -> bool {
+    outline.iter().all(|point| surrounds(other, *point))
+}
+
+/// Points along an object's line, close enough together to follow its curves.
+pub fn outline(object: &Value) -> Vec<Vector> {
+    const STEPS: usize = 8;
+    let paths = object["path"]["subpaths"].as_array().into_iter().flatten();
+    let anchors: Vec<_> = paths
+        .filter_map(|path| path["anchors"].as_array())
+        .flatten()
+        .collect();
+    let next = anchors.iter().cycle().skip(1);
+    anchors
+        .iter()
+        .zip(next)
+        .flat_map(|(from, to)| {
+            let curve = curve_between(from, to);
+            (0..STEPS).map(move |step| point_at(&curve, step as f64 / STEPS as f64))
+        })
+        .collect()
+}
+
+/// A point is inside when a line from it to the right crosses the outline an odd number of times.
+fn surrounds(outline: &[Vector], [x, y]: Vector) -> bool {
+    let next = outline.iter().cycle().skip(1);
+    let crossed = outline.iter().zip(next).filter(|(a, b)| {
+        (a[1] > y) != (b[1] > y) && x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
+    });
+    crossed.count() % 2 == 1
+}
+
+fn curve_between(from: &Value, to: &Value) -> Curve {
+    let handle = |anchor: &Value, name: &str| {
+        vector(&anchor[name])
+            .or(vector(&anchor["p"]))
+            .unwrap_or_default()
+    };
+    [
+        handle(from, "p"),
+        handle(from, "out"),
+        handle(to, "in"),
+        handle(to, "p"),
+    ]
 }
 
 pub fn line(from: Vector, to: Vector) -> Curve {

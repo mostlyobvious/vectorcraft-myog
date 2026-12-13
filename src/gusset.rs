@@ -1,15 +1,15 @@
 use serde_json::{Value, json};
 
 use crate::seam::{MM, Seam};
-use crate::{host, is_seam};
+use crate::{host, pieces_and_marks};
 
 const GAP: f64 = 40.0 * MM;
 const TEXT_SIZE: f64 = 20.0;
 
 pub fn run(selected: &[Value], width: f64, allowance: f64) -> Result<Vec<Value>, &'static str> {
     const ONE_PANEL: &str = "Select one panel: its seam line, or the piece with its allowance.";
-    let mut seams = selected.iter().filter(|object| is_seam(object));
-    let (Some(panel), None) = (seams.next(), seams.next()) else {
+    let (pieces, _) = pieces_and_marks(selected);
+    let [panel] = pieces[..] else {
         return Err(ONE_PANEL);
     };
     let seam = Seam::from_object(panel).ok_or(ONE_PANEL)?;

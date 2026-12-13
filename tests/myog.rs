@@ -10,6 +10,8 @@ const POCKET: &str = "M400 20 L510 20 L510 157 L400 157 Z";
 const BOWL: &str = "M0 0 L30 40 L110 40 L140 0";
 const DART: &str = "M0 0 L5 200 L10 0";
 const CLOSED_DART: &str = "M0 0 L5 200 L10 0 Z";
+const DRILL_HOLE: &str = "M450 80 C450 77 452 75 455 75 C458 75 460 77 460 80 C460 83 458 85 455 85 C452 85 450 83 450 80 Z";
+const FOLD_LINE: &str = "M410 60 L500 60";
 const ARCHED_WITH_ONE_HANDLE: &str = "M0 200 L0 0 C80 0 80 80 80 80 L80 200";
 // Quarter circles with a radius of 80 mm, around 0,80 and around 80,80.
 const ARCHED: &str = "M0 200 L0 0 C44.18278 0 80 35.81722 80 80 L80 200";
@@ -64,10 +66,7 @@ mod seam_allowance {
 
     #[test]
     fn piece_takes_the_name_of_its_shape() {
-        let rename =
-            json!({"command": "object.setProps", "params": {"id": 2, "name": "Front pocket"}});
-
-        let drawing = draw(&[panel(POCKET), rename, seam_allowance(10)]).unwrap();
+        let drawing = draw(&[panel(POCKET), name(2, "Front pocket"), seam_allowance(10)]).unwrap();
 
         assert_eq!(
             drawing.contents("Front pocket"),
@@ -205,6 +204,86 @@ mod seam_allowance {
             let curved = drawing.distances_along_curves("Cutting line", [0.0, 0.0]);
             assert!(curved.is_empty(), "{shape}: {curved:?}");
         }
+    }
+
+    #[test]
+    fn marks_inside_a_piece_are_left_alone() {
+        for mark in [DRILL_HOLE, FOLD_LINE] {
+            let drawing = draw(&[
+                panel(POCKET),
+                panel(mark),
+                name(3, "Mark"),
+                select_all(),
+                seam_allowance(10),
+                select_all(),
+                seam_allowance(15),
+            ])
+            .unwrap();
+
+            assert_eq!(drawing.contents("Piece"), ["Seam line", "Cutting line"]);
+            assert_eq!(drawing.size("Cutting line"), [140.0, 167.0]);
+            assert_eq!(drawing.lines("Mark").len(), 1);
+        }
+    }
+
+    #[test]
+    fn mark_next_to_a_curved_side_is_inside_the_piece() {
+        let hole_near_the_round_corner = "M270 100 L274 100 L274 104 L270 104 Z";
+
+        let drawing = draw_together(&[ROUNDED_SIDE_PANEL, hole_near_the_round_corner]);
+
+        assert_eq!(drawing.all("Cutting line").len(), 1);
+    }
+
+    #[test]
+    fn slanted_sides_separate_marks_inside_from_pieces_outside() {
+        let diamond = "M300 150 L400 200 L300 250 L200 200 Z";
+        let just_inside = [
+            "M300 155 L390 200 L300 245 L210 200 Z",
+            "M357 179.5 L359.5 180.5 L355 180.5 Z",
+        ];
+        let just_outside = [
+            "M355 172 L365 172 L365 176 L355 176 Z",
+            "M235 172 L245 172 L245 176 L235 176 Z",
+            "M355 224 L365 224 L365 228 L355 228 Z",
+            "M235 224 L245 224 L245 228 L235 228 Z",
+        ];
+
+        for mark in just_inside {
+            let inside = draw_together(&[diamond, mark]);
+            assert_eq!(inside.all("Cutting line").len(), 1, "{mark}");
+        }
+        for piece in just_outside {
+            let outside = draw_together(&[diamond, piece]);
+            assert_eq!(outside.all("Cutting line").len(), 2, "{piece}");
+        }
+    }
+
+    #[test]
+    fn piece_lying_in_the_bend_of_another_or_across_its_edge_gets_its_own() {
+        let l_shape = "M0 0 L200 0 L200 50 L50 50 L50 200 L0 200 Z";
+        let in_the_bend = "M100 100 L150 100 L150 150 L100 150 Z";
+        let across_the_edge = "M20 100 L80 100 L80 150 L20 150 Z";
+
+        for piece in [in_the_bend, across_the_edge] {
+            let drawing = draw_together(&[l_shape, piece]);
+
+            assert_eq!(drawing.all("Cutting line").len(), 2, "{piece}");
+        }
+    }
+
+    #[test]
+    fn piece_drawn_on_top_of_another_keeps_the_allowance_it_already_has() {
+        let drawing = draw(&[
+            panel(ROUNDED_SIDE_PANEL),
+            panel("M100 200 L200 200 L200 300 L100 300 Z"),
+            seam_allowance(10),
+            select_all(),
+            seam_allowance(10),
+        ])
+        .unwrap();
+
+        assert_eq!(drawing.all("Cutting line").len(), 2);
     }
 
     #[test]
@@ -677,6 +756,21 @@ mod gusset {
     }
 
     #[test]
+    fn marks_inside_the_panel_are_left_alone() {
+        let drawing = draw(&[
+            panel(POCKET),
+            panel(DRILL_HOLE),
+            name(3, "Mark"),
+            select_all(),
+            gusset(60, 10),
+        ])
+        .unwrap();
+
+        assert_eq!(numbers(&drawing), ["1", "2", "3", "4", "1"]);
+        assert_eq!(drawing.lines("Mark").len(), 1);
+    }
+
+    #[test]
     fn two_selected_panels_are_refused() {
         let error = draw(&[
             panel(ROUNDED_SIDE_PANEL),
@@ -716,6 +810,10 @@ fn seam_allowance(allowance: u32) -> Value {
 
 fn gusset(width: u32, allowance: u32) -> Value {
     run("gusset", json!({"width": width, "allowance": allowance}))
+}
+
+fn name(id: u32, name: &str) -> Value {
+    json!({"command": "object.setProps", "params": {"id": id, "name": name}})
 }
 
 fn select_all() -> Value {

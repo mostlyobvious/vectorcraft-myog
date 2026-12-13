@@ -2,12 +2,10 @@ use serde_json::{Value, json};
 
 use crate::piece::{Mark, Piece};
 use crate::seam::{Curve, MM, Seam, is_straight};
-use crate::{CUTTING_LINE, MARKS, host, is_seam};
-
-const SEAM_LINE: &str = "Seam line";
+use crate::{CUTTING_LINE, MARKS, SEAM_LINE, host, pieces_and_marks};
 
 pub fn run(selected: &[Value], allowance: f64) -> Result<Vec<Value>, &'static str> {
-    let seams: Vec<_> = selected.iter().filter(|o| is_seam(o)).collect();
+    let (seams, marks_inside) = pieces_and_marks(selected);
     if seams.is_empty() {
         return Err("Select one or more pattern pieces.");
     }
@@ -16,7 +14,10 @@ pub fn run(selected: &[Value], allowance: f64) -> Result<Vec<Value>, &'static st
         .map(|seam| piece(seam, allowance))
         .collect::<Result<Vec<_>, _>>()?;
 
-    let mut objects = Vec::new();
+    let mut objects: Vec<_> = marks_inside
+        .iter()
+        .map(|mark| json!({"id": mark["id"]}))
+        .collect();
     for (i, (seam, piece)) in seams.iter().zip(&pieces).enumerate() {
         // A piece made earlier keeps its group; only its cutting line and marks are replaced.
         if seam["name"] != SEAM_LINE {
