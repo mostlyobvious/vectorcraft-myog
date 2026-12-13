@@ -58,6 +58,12 @@ impl Piece {
         Some(curves)
     }
 
+    /// A tip too narrow for the cutting lines to meet. Offset Path would cut it off at the seam line.
+    pub fn has_narrow_tip(&self) -> bool {
+        let past_the_seam = |corner: &Corner| corner.cut.is_none() && corner.before > 1.0;
+        self.corners.iter().any(past_the_seam)
+    }
+
     /// Marks at the points to line up when sewing. Square corners between straight segments line up
     /// by themselves.
     pub fn marks_at_corners(&self) -> Vec<Mark> {

@@ -40,9 +40,10 @@ pub fn outline(name: &str, path: &str, color: Color) -> Value {
     id
 }
 
-pub fn offset(id: &Value, distance: f64) -> Value {
+pub fn offset(id: &Value, distance: f64, joins: &str) -> Value {
     call("select.set", json!({"ids": [id]}));
-    call("object.path.offsetPath", json!({"offset": distance}))["ids"][0].take()
+    let args = json!({"offset": distance, "joins": joins});
+    call("object.path.offsetPath", args)["ids"][0].take()
 }
 
 /// `objectOnly` keeps the colours the user has chosen for the next shape they draw.

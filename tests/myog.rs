@@ -9,6 +9,7 @@ const POCKET: &str = "M400 20 L510 20 L510 157 L400 157 Z";
 
 const BOWL: &str = "M0 0 L30 40 L110 40 L140 0";
 const DART: &str = "M0 0 L5 200 L10 0";
+const CLOSED_DART: &str = "M0 0 L5 200 L10 0 Z";
 const ARCHED_WITH_ONE_HANDLE: &str = "M0 200 L0 0 C80 0 80 80 80 80 L80 200";
 // Quarter circles with a radius of 80 mm, around 0,80 and around 80,80.
 const ARCHED: &str = "M0 200 L0 0 C44.18278 0 80 35.81722 80 80 L80 200";
@@ -182,6 +183,28 @@ mod seam_allowance {
             drawing.points("Cutting line"),
             [[-10.0, 0.0], [-4.7, 210.2], [14.7, 210.2], [20.0, 0.0]]
         );
+    }
+
+    #[test]
+    fn narrow_tip_of_a_closed_shape_gets_the_full_allowance() {
+        let drawing = draw(&[panel(CLOSED_DART), seam_allowance(10)]).unwrap();
+
+        assert_eq!(drawing.size("Cutting line"), [30.0, 220.0]);
+        let tip = drawing.distances_along_curves("Cutting line", [5.0, 200.0]);
+        assert!(tip.iter().all(|distance| *distance >= 10.0), "{tip:?}");
+    }
+
+    #[test]
+    fn corners_stay_pointed_unless_one_is_a_narrow_tip() {
+        let triangle = "M0 0 L100 0 L50 100 Z";
+        let narrow_notch = "M0 0 L48 0 L50 50 L52 0 L100 0 L100 100 L0 100 Z";
+
+        for shape in [triangle, narrow_notch] {
+            let drawing = draw(&[panel(shape), seam_allowance(10)]).unwrap();
+
+            let curved = drawing.distances_along_curves("Cutting line", [0.0, 0.0]);
+            assert!(curved.is_empty(), "{shape}: {curved:?}");
+        }
     }
 
     #[test]

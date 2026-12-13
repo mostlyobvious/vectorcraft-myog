@@ -29,9 +29,8 @@ another, select both pieces. The plug-in matches pieces that have two or more si
 
 After changing the seam line, select the whole group and run the command again to replace its cutting line and marks.
 
-> [!WARNING]
-> On a closed shape, a corner sharper than about 29° gets almost no allowance. A tip 10 mm wide and 200 mm long keeps
-> 0.25 mm of a 10 mm allowance. Check sharp corners before cutting fabric.
+When a closed shape has a corner sharper than about 29°, its cutting line gets rounded outside corners. That gives the
+sharp corner its full allowance without a long spike.
 
 ## Gusset from Path
 
@@ -128,8 +127,8 @@ Checked with VectorCraft 0.25.3. Its plug-in guide is `docs/plugins.md` in
 - `object.path.offsetPath` takes no object ids. It offsets the selection, so call `select.set` first. The new line lands
   in the same group as the original.
 - Offset Path can't leave a side out, so the plug-in calculates the cutting line of open shapes itself.
-- Offset Path cuts a corner off when its point would reach further than 4 times the allowance (`miterLimit`). This causes
-  the warning under [Seam Allowance](#seam-allowance).
+- Offset Path cuts a corner off at the seam line when its point would reach further than 4 times the allowance
+  (`miterLimit`). The plug-in asks for round corners (`joins`) on shapes with such a corner.
 - `paint.setFill`, `paint.setStroke` and `stroke.set` also change the next shape you draw. Pass `objectOnly` to change
   only the given object.
 - A run may use 50 million instructions, plus 4,000 for each byte of the selected shapes' data. Each command call costs
@@ -142,7 +141,6 @@ Checked with VectorCraft 0.25.3. Its plug-in guide is `docs/plugins.md` in
 
 Fixes and checks:
 
-- [ ] Give sharp corners of closed shapes their full allowance.
 - [ ] Add a test that draws random open shapes and checks that the cutting line is never closer than the allowance,
   except at the opening.
 - [ ] Run both commands from VectorCraft's menus. The tests only use its command-line tool.

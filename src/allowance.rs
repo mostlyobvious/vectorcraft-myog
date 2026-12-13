@@ -43,7 +43,12 @@ pub fn run(selected: &[Value], allowance: f64) -> Result<Vec<Value>, &'static st
                 "strokes": [host::stroke(host::GREY)],
             }));
         } else {
-            let cutting_line = host::offset(&seam["id"], allowance);
+            let joins = if piece.has_narrow_tip() {
+                "round"
+            } else {
+                "miter"
+            };
+            let cutting_line = host::offset(&seam["id"], allowance, joins);
             host::style(&cutting_line, CUTTING_LINE, host::GREY);
         }
     }
