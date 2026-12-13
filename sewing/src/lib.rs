@@ -4,11 +4,13 @@
 mod allowance;
 mod gusset;
 mod host;
+mod piece;
 mod seam;
 
 use serde_json::{Value, json};
 
 const CUTTING_LINE: &str = "Cutting line";
+const MARKS: &str = "Alignment marks";
 
 #[unsafe(no_mangle)]
 pub extern "C" fn vc_alloc(size: u32) -> *mut u8 {
@@ -37,14 +39,14 @@ pub unsafe extern "C" fn vc_run(
         return -1;
     };
     let output = match run(&input, &params) {
-        Ok(kept) => json!({"objects": kept}),
+        Ok(objects) => json!({"objects": objects}),
         Err(message) => json!({"error": message}),
     };
     let bytes = output.to_string().into_bytes().leak();
     ((bytes.len() as i64) << 32) | bytes.as_ptr() as i64
 }
 
-/// Returns the selected objects to keep; VectorCraft deletes the others.
+/// Returns the selected objects to keep and the ones to add; VectorCraft deletes the others.
 fn run(input: &Value, params: &Value) -> Result<Vec<Value>, &'static str> {
     let selected = input["objects"].as_array().map_or(&[][..], Vec::as_slice);
     let millimetres = |name: &str| params[name].as_f64().unwrap_or_default() * seam::MM;
@@ -54,6 +56,6 @@ fn run(input: &Value, params: &Value) -> Result<Vec<Value>, &'static str> {
     }
 }
 
-fn kept(object: &Value) -> Value {
-    json!({"id": object["id"]})
+fn is_seam(object: &Value) -> bool {
+    object["name"] != CUTTING_LINE && object["name"] != MARKS
 }

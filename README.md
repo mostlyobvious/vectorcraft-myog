@@ -18,10 +18,18 @@ Adds two commands to **Object › Plug-ins › Sewing** and to the menu that ope
 ## Seam Allowance
 
 Draw each piece at its finished size, select one or more, and choose **Seam Allowance**. Each shape becomes a group with
-its seam line and a grey cutting line around it. The group takes the shape's name.
+its seam line, a grey cutting line around it, and red alignment marks. The group takes the shape's name. Shapes
+with holes are refused.
 
-After changing the seam line, select the whole group and run the command again to replace its cutting line. The shape
-must be closed.
+Leave a shape open where the piece has no seam, such as the opening of a bag. That side is cut without an allowance. On
+an open shape, the cutting line crosses itself inside notches and inward curves narrower than twice the allowance.
+
+Alignment marks cross the allowance at the points to line up when sewing: where the seam line bends, starts to curve, or
+meets at a corner that is not square. To also mark where a shorter side of one piece ends along a longer side of
+another, select both pieces. The plug-in matches pieces that have two or more sides in a row of the same length, within
+1 mm.
+
+After changing the seam line, select the whole group and run the command again to replace its cutting line and marks.
 
 ## Gusset from Path
 

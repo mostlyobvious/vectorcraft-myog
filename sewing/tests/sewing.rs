@@ -1,11 +1,20 @@
 mod support;
 
 use serde_json::{Value, json};
-use support::{Drawing, draw, panel, run};
+use support::{Drawing, Point, draw, panel, run};
 
 const ROUNDED_SIDE_PANEL: &str = "M20 20 L120 20 C230 20 320 110 320 220 L320 520 L20 520 Z";
 const OPEN_TOP_SIDE_PANEL: &str = "M20 20 L20 320 L220 320 L220 20";
 const POCKET: &str = "M400 20 L510 20 L510 157 L400 157 Z";
+
+const BOWL: &str = "M0 0 L30 40 L110 40 L140 0";
+const DART: &str = "M0 0 L5 200 L10 0";
+const ARCHED_WITH_ONE_HANDLE: &str = "M0 200 L0 0 C80 0 80 80 80 80 L80 200";
+// Quarter circles with a radius of 80 mm, around 0,80 and around 80,80.
+const ARCHED: &str = "M0 200 L0 0 C44.18278 0 80 35.81722 80 80 L80 200";
+const ARCHED_DRAWN_BACKWARDS: &str = "M80 200 L80 80 C80 35.81722 44.18278 0 0 0 L0 200";
+const SHOULDER: &str = "M-60 200 L-60 80 L0 80 C0 35.81722 35.81722 0 80 0 L80 200";
+const SHOULDER_DRAWN_BACKWARDS: &str = "M80 200 L80 0 C35.81722 0 0 35.81722 0 80 L-60 80 L-60 200";
 
 mod seam_allowance {
     use super::*;
@@ -17,7 +26,18 @@ mod seam_allowance {
         assert_eq!(drawing.contents("Piece"), ["Seam line", "Cutting line"]);
         assert_eq!(drawing.size("Seam line"), [110.0, 137.0]);
         assert_eq!(drawing.size("Cutting line"), [130.0, 157.0]);
-        assert_eq!(drawing.find("Cutting line")["fill"], "None");
+    }
+
+    #[test]
+    fn cutting_line_is_thin_and_grey_on_closed_and_open_shapes() {
+        for shape in [POCKET, BOWL] {
+            let drawing = draw(&[panel(shape), seam_allowance(10)]).unwrap();
+
+            let cutting_line = drawing.find("Cutting line");
+            assert_eq!(cutting_line["stroke"], "#bbbbbb");
+            assert_eq!(cutting_line["strokeWidth"], 1.0);
+            assert_eq!(cutting_line["fill"], "None");
+        }
     }
 
     #[test]
@@ -69,12 +89,346 @@ mod seam_allowance {
     }
 
     #[test]
-    fn open_shape_is_refused() {
-        let error = draw(&[panel(OPEN_TOP_SIDE_PANEL), seam_allowance(10)])
-            .err()
-            .unwrap();
+    fn open_side_is_the_bags_opening_and_gets_no_allowance() {
+        let drawing = draw(&[panel(OPEN_TOP_SIDE_PANEL), seam_allowance(10)]).unwrap();
 
-        assert!(error.contains("Close the shape first"), "{error}");
+        assert_eq!(
+            drawing.points("Cutting line"),
+            [[10.0, 20.0], [10.0, 330.0], [230.0, 330.0], [230.0, 20.0]]
+        );
+    }
+
+    #[test]
+    fn sloping_sides_keep_the_allowance_square_to_the_seam() {
+        let drawing = draw(&[panel(BOWL), seam_allowance(10)]).unwrap();
+
+        assert_eq!(
+            drawing.points("Cutting line"),
+            [[-12.5, 0.0], [25.0, 50.0], [115.0, 50.0], [152.5, 0.0]]
+        );
+    }
+
+    #[test]
+    fn curve_keeps_the_allowance_all_along_and_meets_the_next_sides() {
+        for shape in [ARCHED, ARCHED_DRAWN_BACKWARDS] {
+            let drawing = draw(&[panel(shape), seam_allowance(10)]).unwrap();
+
+            let distances = drawing.distances_along_curves("Cutting line", [0.0, 80.0]);
+            assert!(distances.len() > 4 && distances.iter().all(|d| *d == 90.0));
+            let points = drawing.points("Cutting line");
+            let corner_past_the_curves_end = [-10.0, -10.0];
+            assert!(points.contains(&corner_past_the_curves_end), "{points:?}");
+            assert!(points.contains(&[0.0, -10.0]), "{points:?}");
+            assert!(points.contains(&[90.0, 80.0]), "{points:?}");
+            assert!(points.windows(2).all(|p| p[0] != p[1]), "{points:?}");
+        }
+    }
+
+    #[test]
+    fn curve_without_a_handle_at_its_end_keeps_the_allowance_there() {
+        let drawing = draw(&[panel(ARCHED_WITH_ONE_HANDLE), seam_allowance(10)]).unwrap();
+
+        let points = drawing.points("Cutting line");
+        assert!(points.contains(&[90.0, 80.0]), "{points:?}");
+    }
+
+    #[test]
+    fn sides_that_barely_bend_get_a_single_point_at_the_bend() {
+        let straight_sides = "M0 0 L0 100 L0.05 200 L100 200 L100 0";
+        let curve_bending_out = "M0 200 L0 0 C44.18278 0 80 35.81722 80 80 L80.05 200";
+        let curve_bending_in = "M0 200 L0 0 C44.18278 0 80 35.81722 80 80 L79.95 200";
+
+        for (shape, bend) in [
+            (straight_sides, [-10.0, 100.0]),
+            (curve_bending_out, [90.0, 80.0]),
+            (curve_bending_in, [90.0, 80.0]),
+        ] {
+            let drawing = draw(&[panel(shape), seam_allowance(10)]).unwrap();
+
+            let points = drawing.points("Cutting line");
+            let at_the_bend = points.iter().filter(|point| **point == bend);
+            assert_eq!(at_the_bend.count(), 1, "{points:?}");
+        }
+    }
+
+    #[test]
+    fn slight_bend_still_gets_its_own_corner() {
+        let bends_by_about_three_degrees = "M0 0 L0 100 L6 200 L100 200 L100 0";
+
+        let drawing = draw(&[panel(bends_by_about_three_degrees), seam_allowance(10)]).unwrap();
+
+        let points = drawing.points("Cutting line");
+        assert!(points.contains(&[-10.0, 100.3]), "{points:?}");
+    }
+
+    #[test]
+    fn curve_stops_where_its_cutting_line_meets_the_one_of_an_inner_corner() {
+        for shape in [SHOULDER, SHOULDER_DRAWN_BACKWARDS] {
+            let drawing = draw(&[panel(shape), seam_allowance(10)]).unwrap();
+
+            let distances = drawing.distances_along_curves("Cutting line", [80.0, 80.0]);
+            assert!(distances.len() > 4 && distances.iter().all(|d| *d == 90.0));
+            let points = drawing.points("Cutting line");
+            assert!(points.contains(&[-9.4, 70.0]), "{points:?}");
+            assert!(!points.contains(&[-10.0, 80.0]), "{points:?}");
+        }
+    }
+
+    #[test]
+    fn narrow_tip_is_cut_straight_across_past_the_allowance() {
+        let drawing = draw(&[panel(DART), seam_allowance(10)]).unwrap();
+
+        assert_eq!(
+            drawing.points("Cutting line"),
+            [[-10.0, 0.0], [-4.7, 210.2], [14.7, 210.2], [20.0, 0.0]]
+        );
+    }
+
+    #[test]
+    fn side_at_a_sharp_angle_to_the_opening_gets_no_allowance_past_its_end() {
+        let wedge = "M0 0 L200 20 L200 0";
+
+        let drawing = draw(&[panel(wedge), seam_allowance(10)]).unwrap();
+
+        assert_eq!(
+            drawing.points("Cutting line"),
+            [[0.0, 0.0], [-1.0, 10.0], [210.0, 31.0], [210.0, 0.0]]
+        );
+    }
+
+    #[test]
+    fn open_shape_whose_ends_meet_is_refused() {
+        let ends_at_its_start = "M0 0 L100 0 L100 100 L0 100 L0 0";
+        let ends_next_to_its_start = "M0 0 L100 0 L100 100 L0 100 L0 0.5";
+
+        for shape in [ends_at_its_start, ends_next_to_its_start] {
+            let error = draw(&[panel(shape), seam_allowance(10)]).err();
+
+            let error = error.unwrap_or_else(|| panic!("{shape} was accepted"));
+            assert!(error.contains("Close the shape first"), "{shape}: {error}");
+        }
+    }
+
+    #[test]
+    fn opening_can_be_narrow() {
+        let two_millimetres_open = "M0 0 L100 0 L100 100 L0 100 L0 2";
+
+        let drawing = draw(&[panel(two_millimetres_open), seam_allowance(10)]).unwrap();
+
+        assert_eq!(drawing.size("Cutting line"), [120.0, 120.0]);
+    }
+
+    #[test]
+    fn shape_with_a_hole_is_refused() {
+        let hole = "M0 0 L100 0 L100 100 L0 100 Z M40 40 L60 40 L60 60 L40 60 Z";
+
+        let error = draw(&[panel(hole), seam_allowance(10)]).err().unwrap();
+
+        assert!(error.contains("has to be a single line"), "{error}");
+    }
+
+    #[test]
+    fn shape_needs_two_sides() {
+        let one_side = "M0 0 L100 0";
+
+        let error = draw(&[panel(one_side), seam_allowance(10)]).err().unwrap();
+
+        assert!(error.contains("at least two segments"), "{error}");
+    }
+}
+
+mod alignment_marks {
+    use super::*;
+
+    #[test]
+    fn rectangle_needs_none() {
+        let drawing = draw(&[panel(POCKET), seam_allowance(10)]).unwrap();
+
+        assert!(drawing.all("Alignment marks").is_empty());
+    }
+
+    #[test]
+    fn bend_is_marked_from_the_seam_to_the_corner_of_the_cutting_line() {
+        let narrowing = "M0 0 L0 50 L30 90 L110 90 L140 50 L140 0";
+        let widening = "M0 0 L0 50 L-30 90 L170 90 L140 50 L140 0";
+
+        let outer_bend = draw(&[panel(narrowing), seam_allowance(10)]).unwrap();
+        let inner_bend = draw(&[panel(widening), seam_allowance(10)]).unwrap();
+
+        assert_eq!(marks(&outer_bend)[0], [[0.0, 50.0], [-10.0, 53.3]]);
+        assert_eq!(marks(&inner_bend)[0], [[0.0, 50.0], [-10.0, 46.7]]);
+    }
+
+    #[test]
+    fn sharp_corner_gets_one_mark_along_a_side_and_one_square_to_it() {
+        let drawing = draw(&[panel(BOWL), seam_allowance(10)]).unwrap();
+
+        assert_eq!(
+            marks(&drawing),
+            [
+                [[30.0, 40.0], [37.5, 50.0]],
+                [[30.0, 40.0], [22.0, 46.0]],
+                [[110.0, 40.0], [122.5, 40.0]],
+                [[110.0, 40.0], [110.0, 50.0]],
+            ]
+        );
+    }
+
+    #[test]
+    fn curve_is_marked_where_it_starts_and_ends() {
+        let along_the_side = [[0.0, 0.0], [0.0, -10.0]];
+        let square_to_the_side = [[0.0, 0.0], [-10.0, 0.0]];
+        let end_of_the_curve = [[80.0, 80.0], [90.0, 80.0]];
+
+        let forwards = draw(&[panel(ARCHED), seam_allowance(10)]).unwrap();
+        let backwards = draw(&[panel(ARCHED_DRAWN_BACKWARDS), seam_allowance(10)]).unwrap();
+
+        assert_eq!(
+            marks(&forwards),
+            [along_the_side, square_to_the_side, end_of_the_curve]
+        );
+        assert_eq!(
+            marks(&backwards),
+            [end_of_the_curve, along_the_side, square_to_the_side]
+        );
+    }
+
+    #[test]
+    fn longer_side_is_marked_where_the_other_pieces_side_ends() {
+        let long = "M0 300 L0 0 L60 -80 L60 -200";
+        let short = "M500 150 L500 0 L560 -80 L560 -200";
+        let short_drawn_backwards = "M560 -200 L560 -80 L500 0 L500 150";
+        let end_of_the_short_side = [[0.0, 150.0], [-10.0, 150.0]];
+
+        let alone = draw(&[panel(long), seam_allowance(10)]).unwrap();
+        assert!(!marks(&alone).contains(&end_of_the_short_side));
+
+        for other in [short, short_drawn_backwards] {
+            let together = draw_together(&[long, other]);
+            assert!(marks(&together).contains(&end_of_the_short_side));
+            assert_eq!(marks(&together).len(), 2 * marks(&alone).len() + 1);
+        }
+    }
+
+    #[test]
+    fn longer_curve_is_marked_where_the_other_pieces_side_ends() {
+        let quarter_circle_last = "M-70 50 L-70 0 L0 0 C55.22847 0 100 44.77153 100 100";
+        let quarter_circle_first = "M100 100 C100 44.77153 55.22847 0 0 0 L-70 0 L-70 50";
+        let a_third_as_long = "M300 50 L300 0 L370 0 L422.36 0";
+        let third_of_the_way = [[50.0, 13.4], [55.0, 4.7]];
+
+        for curved in [quarter_circle_last, quarter_circle_first] {
+            let drawing = draw_together(&[curved, a_third_as_long]);
+
+            assert!(marks(&drawing).contains(&third_of_the_way));
+        }
+    }
+
+    #[test]
+    fn marks_are_red() {
+        let drawing = draw(&[panel(BOWL), seam_allowance(10)]).unwrap();
+
+        assert_eq!(drawing.find("Alignment marks")["stroke"], "#e60000");
+    }
+
+    #[test]
+    fn side_with_one_handle_is_marked_as_a_curve() {
+        let drawing = draw(&[panel(ARCHED_WITH_ONE_HANDLE), seam_allowance(10)]).unwrap();
+
+        assert!(marks(&drawing).contains(&[[0.0, 0.0], [0.0, -10.0]]));
+    }
+
+    #[test]
+    fn mark_along_a_side_ends_at_the_cutting_line_of_the_curve_it_meets() {
+        // The quarter circle goes around 30,-40 with a radius of 80 mm.
+        let side_first = "M0 0 L30 40 C74.18278 40 110 4.18278 110 -40";
+        let curve_first = "M110 -40 C110 4.18278 74.18278 40 30 40 L0 0";
+
+        for shape in [side_first, curve_first] {
+            let drawing = draw(&[panel(shape), seam_allowance(10)]).unwrap();
+
+            assert_eq!(
+                marks(&drawing),
+                [[[30.0, 40.0], [37.3, 49.7]], [[30.0, 40.0], [22.0, 46.0]]]
+            );
+        }
+    }
+
+    #[test]
+    fn narrow_tip_gets_no_mark_along_its_side() {
+        let drawing = draw(&[panel(DART), seam_allowance(10)]).unwrap();
+
+        assert_eq!(marks(&drawing), [[[5.0, 200.0], [-5.0, 200.2]]]);
+    }
+
+    #[test]
+    fn two_pieces_ending_at_different_places_each_get_a_mark() {
+        let back = "M0 300 L0 0 L60 -80 L60 -200";
+        let left = "M500 150 L500 0 L560 -80 L560 -200";
+        let shorter_right = "M800 120 L800 0 L860 -80 L860 -200";
+
+        let drawing = draw_together(&[back, left, shorter_right]);
+
+        assert!(marks(&drawing).contains(&[[0.0, 150.0], [-10.0, 150.0]]));
+        assert!(marks(&drawing).contains(&[[0.0, 120.0], [-10.0, 120.0]]));
+    }
+
+    #[test]
+    fn two_pieces_ending_at_the_same_place_share_a_mark() {
+        let back = "M0 300 L0 0 L60 -80 L60 -200";
+        let left = "M500 150 L500 0 L560 -80 L560 -200";
+        let right = "M800 150 L800 0 L860 -80 L860 -200";
+
+        let drawing = draw_together(&[back, left, right]);
+
+        let shared = [[0.0, 150.0], [-10.0, 150.0]];
+        let count = marks(&drawing).iter().filter(|m| **m == shared).count();
+        assert_eq!(count, 1);
+    }
+
+    #[test]
+    fn closed_piece_is_matched_across_the_point_it_was_started_at() {
+        let side_before_the_start = "M0 0 L100 0 L100 150 L-10 200 L0 90 Z";
+        let short = "M300 60 L300 0 L400 0 L400 150";
+
+        let drawing = draw_together(&[side_before_the_start, short]);
+
+        assert!(marks(&drawing).contains(&[[0.0, 60.0], [-10.0, 60.0]]));
+    }
+
+    #[test]
+    fn one_side_of_the_same_length_is_not_enough_to_match() {
+        let pocket = "M0 0 L110 0 L110 137 L0 137 Z";
+        let shorter_pocket = "M300 0 L410 0 L410 100 L300 100 Z";
+
+        let drawing = draw_together(&[pocket, shorter_pocket]);
+
+        assert!(drawing.all("Alignment marks").is_empty());
+    }
+
+    #[test]
+    fn running_again_replaces_them() {
+        let drawing = draw(&[
+            panel(BOWL),
+            seam_allowance(10),
+            select_all(),
+            seam_allowance(20),
+        ])
+        .unwrap();
+
+        assert_eq!(
+            drawing.contents("Piece"),
+            ["Seam line", "Alignment marks", "Cutting line"]
+        );
+        assert_eq!(
+            marks(&drawing),
+            [
+                [[30.0, 40.0], [45.0, 60.0]],
+                [[30.0, 40.0], [14.0, 52.0]],
+                [[110.0, 40.0], [135.0, 40.0]],
+                [[110.0, 40.0], [110.0, 60.0]],
+            ]
+        );
     }
 }
 
@@ -250,7 +604,10 @@ mod gusset {
         .unwrap();
 
         assert_eq!(drawing.size("Gusset seam"), [1514.0, 60.0]);
-        assert_eq!(drawing.contents("Piece"), ["Seam line", "Cutting line"]);
+        assert_eq!(
+            drawing.contents("Piece"),
+            ["Seam line", "Alignment marks", "Cutting line"]
+        );
     }
 
     #[test]
@@ -297,6 +654,17 @@ fn gusset(width: u32, allowance: u32) -> Value {
 
 fn select_all() -> Value {
     json!({"command": "select.all"})
+}
+
+fn draw_together(panels: &[&str]) -> Drawing {
+    let mut steps: Vec<_> = panels.iter().map(|path| panel(path)).collect();
+    steps.extend([select_all(), seam_allowance(10)]);
+    draw(&steps).unwrap()
+}
+
+fn marks(drawing: &Drawing) -> Vec<[Point; 2]> {
+    let lines = drawing.lines("Alignment marks").into_iter();
+    lines.map(|line| line.try_into().unwrap()).collect()
 }
 
 fn lengths(drawing: &Drawing) -> Vec<&str> {

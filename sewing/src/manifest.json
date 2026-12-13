@@ -4,7 +4,7 @@
   "id": "gs.hraba.sewing",
   "name": "Sewing",
   "kind": "filter",
-  "description": "Adds seam allowances to pattern pieces and unrolls panels into gussets.",
+  "description": "Adds seam allowances and alignment marks to pattern pieces and unrolls panels into gussets.",
   "permissions": ["doc.read", "doc.write", "commands"],
   "commandAllowlist": [
     "object.group",

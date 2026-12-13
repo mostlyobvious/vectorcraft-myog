@@ -1,7 +1,12 @@
 use serde_json::{Value, json};
 
-pub const BLACK: &str = "#000000";
-pub const GREY: &str = "#bbbbbb";
+pub type Color = [u8; 3];
+
+pub const BLACK: Color = [0; 3];
+pub const GREY: Color = [0xbb; 3];
+pub const RED: Color = [0xe6, 0, 0];
+
+const LINE_WIDTH: f64 = 1.0;
 
 const MANIFEST: &str = include_str!("manifest.json");
 
@@ -28,7 +33,7 @@ fn call(command: &str, args: Value) -> Value {
     }
 }
 
-pub fn outline(name: &str, path: &str, color: &str) -> Value {
+pub fn outline(name: &str, path: &str, color: Color) -> Value {
     let id = call("path.create", json!({"d": path}))["id"].take();
     style(&id, name, color);
     id
@@ -40,26 +45,32 @@ pub fn offset(id: &Value, distance: f64) -> Value {
 }
 
 /// `objectOnly` keeps the colours the user has chosen for the next shape they draw.
-pub fn style(id: &Value, name: &str, color: &str) {
+pub fn style(id: &Value, name: &str, color: Color) {
     call(
         "paint.setFill",
         json!({"id": id, "none": true, "objectOnly": true}),
     );
     call(
         "paint.setStroke",
-        json!({"id": id, "color": color, "objectOnly": true}),
+        json!({"id": id, "color": hex(color), "objectOnly": true}),
     );
     call(
         "stroke.set",
-        json!({"id": id, "weight": 1, "objectOnly": true}),
+        json!({"id": id, "weight": LINE_WIDTH, "objectOnly": true}),
     );
     rename(id, name);
+}
+
+/// The same line as `style` gives, for an object in the plug-in's output.
+pub fn stroke(color: Color) -> Value {
+    let [r, g, b] = color.map(|part| f64::from(part) / 255.0);
+    json!({"paint": {"type": "solid", "color": {"model": "rgb", "r": r, "g": g, "b": b}}, "width": LINE_WIDTH})
 }
 
 pub fn text(text: &str, [x, y]: [f64; 2], size: f64) -> Value {
     const HALF_DIGIT_HEIGHT: f64 = 0.33;
     let baseline = y + size * HALF_DIGIT_HEIGHT;
-    let args = json!({"text": text, "x": x, "y": baseline, "size": size, "justify": "center", "color": BLACK});
+    let args = json!({"text": text, "x": x, "y": baseline, "size": size, "justify": "center", "color": hex(BLACK)});
     call("text.create", args)["id"].take()
 }
 
@@ -68,6 +79,10 @@ pub fn group(name: &str, ids: Vec<Value>) {
     rename(&id, name);
 }
 
-pub fn rename(id: &Value, name: &str) {
+fn rename(id: &Value, name: &str) {
     call("object.setProps", json!({"id": id, "name": name}));
+}
+
+fn hex([r, g, b]: Color) -> String {
+    format!("#{r:02x}{g:02x}{b:02x}")
 }

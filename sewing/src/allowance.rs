@@ -1,33 +1,85 @@
-use serde_json::Value;
+use serde_json::{Value, json};
 
-use crate::{CUTTING_LINE, host, kept};
+use crate::piece::{Mark, Piece};
+use crate::seam::{Curve, MM, Seam, is_straight};
+use crate::{CUTTING_LINE, MARKS, host, is_seam};
+
+const SEAM_LINE: &str = "Seam line";
 
 pub fn run(selected: &[Value], allowance: f64) -> Result<Vec<Value>, &'static str> {
-    let is_cutting_line = |object: &Value| object["name"] == CUTTING_LINE;
-    let seams: Vec<_> = selected.iter().filter(|o| !is_cutting_line(o)).collect();
+    let seams: Vec<_> = selected.iter().filter(|o| is_seam(o)).collect();
     if seams.is_empty() {
         return Err("Select one or more pattern pieces.");
     }
-    if !seams.iter().all(|seam| is_closed(seam)) {
-        return Err("Close the shape first: a seam allowance goes all the way around.");
-    }
-    for (i, seam) in selected.iter().enumerate() {
-        if is_cutting_line(seam) {
-            continue;
-        }
-        let cutting_line = host::offset(&seam["id"], allowance);
-        host::style(&cutting_line, CUTTING_LINE, host::GREY);
-        // A piece made earlier keeps its group; only its cutting line is replaced.
-        if !selected.get(i + 1).is_some_and(is_cutting_line) {
+    let pieces = seams
+        .iter()
+        .map(|seam| piece(seam, allowance))
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let mut objects = Vec::new();
+    for (i, (seam, piece)) in seams.iter().zip(&pieces).enumerate() {
+        // A piece made earlier keeps its group; only its cutting line and marks are replaced.
+        if seam["name"] != SEAM_LINE {
             let name = seam["name"].as_str().unwrap_or("Piece");
-            host::rename(&seam["id"], "Seam line");
-            host::group(name, vec![seam["id"].clone(), cutting_line]);
+            host::group(name, vec![seam["id"].clone()]);
+        }
+        // VectorCraft puts a new object just above the one listed before it, in the same group.
+        objects.push(json!({"id": seam["id"], "name": SEAM_LINE}));
+        let others = pieces.iter().enumerate().filter(|(j, _)| *j != i);
+        let mut marks = piece.marks_at_corners();
+        marks.extend(piece.marks_where_others_end(others.map(|(_, other)| other)));
+        if !marks.is_empty() {
+            objects.push(json!({
+                "name": MARKS,
+                "type": "compound",
+                "path": {"subpaths": marks.iter().map(open_path).collect::<Vec<_>>()},
+                "strokes": [host::stroke(host::RED)],
+            }));
+        }
+        if let Some(cutting_line) = piece.cutting_line() {
+            objects.push(json!({
+                "name": CUTTING_LINE,
+                "path": {"subpaths": [closed_path(&cutting_line)]},
+                "strokes": [host::stroke(host::GREY)],
+            }));
+        } else {
+            let cutting_line = host::offset(&seam["id"], allowance);
+            host::style(&cutting_line, CUTTING_LINE, host::GREY);
         }
     }
-    Ok(seams.into_iter().map(kept).collect())
+    Ok(objects)
 }
 
-fn is_closed(object: &Value) -> bool {
-    let subpaths = object["path"]["subpaths"].as_array();
-    subpaths.is_some_and(|subpaths| subpaths.iter().all(|subpath| subpath["closed"] == true))
+fn piece(shape: &Value, allowance: f64) -> Result<Piece, &'static str> {
+    let seam = Seam::from_object(shape).ok_or("A seam line has to be a single line.")?;
+    if seam.segments.len() < 2 {
+        return Err("A seam line needs at least two segments.");
+    }
+    if seam.opening().is_some_and(|opening| opening.length <= MM) {
+        return Err("Close the shape first: its ends meet.");
+    }
+    Ok(Piece::new(seam, allowance))
+}
+
+fn closed_path(curves: &[Curve]) -> Value {
+    let previous = curves.iter().cycle().skip(curves.len() - 1);
+    let anchors: Vec<_> = curves
+        .iter()
+        .zip(previous)
+        .map(|(curve, previous)| {
+            let mut anchor = json!({"p": curve[0]});
+            if !is_straight(previous) {
+                anchor["in"] = json!(previous[2]);
+            }
+            if !is_straight(curve) {
+                anchor["out"] = json!(curve[1]);
+            }
+            anchor
+        })
+        .collect();
+    json!({"closed": true, "anchors": anchors})
+}
+
+fn open_path(mark: &Mark) -> Value {
+    json!({"closed": false, "anchors": mark.map(|point| json!({"p": point}))})
 }

@@ -1,30 +1,25 @@
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::seam::{MM, Seam};
-use crate::{CUTTING_LINE, host, kept};
+use crate::{host, is_seam};
 
 const GAP: f64 = 40.0 * MM;
 const TEXT_SIZE: f64 = 20.0;
 
 pub fn run(selected: &[Value], width: f64, allowance: f64) -> Result<Vec<Value>, &'static str> {
     const ONE_PANEL: &str = "Select one panel: its seam line, or the piece with its allowance.";
-    let mut seams = selected
-        .iter()
-        .filter(|object| object["name"] != CUTTING_LINE);
+    let mut seams = selected.iter().filter(|object| is_seam(object));
     let (Some(panel), None) = (seams.next(), seams.next()) else {
         return Err(ONE_PANEL);
     };
-    let Some([path]) = panel["path"]["subpaths"].as_array().map(Vec::as_slice) else {
-        return Err(ONE_PANEL);
-    };
-    let seam = Seam::from_path(path);
+    let seam = Seam::from_object(panel).ok_or(ONE_PANEL)?;
     if seam.segments.is_empty() {
         return Err("The selected path has no length.");
     }
     let bound = |i: usize| panel["bounds"][i].as_f64().unwrap_or_default();
     number_panel(&seam);
     draw(&seam, [bound(0), bound(3) + GAP], width, allowance);
-    Ok(selected.iter().map(kept).collect())
+    Ok(selected.iter().map(|o| json!({"id": o["id"]})).collect())
 }
 
 fn number_panel(seam: &Seam) {
@@ -70,11 +65,11 @@ fn draw(seam: &Seam, [left, top]: [f64; 2], width: f64, allowance: f64) {
         x += segment.length;
         if i + 1 < seam.segments.len() {
             parts.push(number(i + 2, x));
-            notches += &format!(
+            notches.push_str(&format!(
                 "M{x} {} L{x} {top} M{x} {bottom} L{x} {} ",
                 top - allowance,
                 bottom + allowance
-            );
+            ));
         }
     }
     let last = if seam.closed {

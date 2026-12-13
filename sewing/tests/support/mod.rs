@@ -93,6 +93,27 @@ impl Drawing {
         self.curves(name).into_iter().map(points).collect()
     }
 
+    /// How far points spread along the curved parts of an object are from a centre.
+    pub fn distances_along_curves(&self, name: &str, centre: Point) -> Vec<f64> {
+        let curved = |curve: &[Point; 4]| curve[0] != curve[1] || curve[2] != curve[3];
+        let curves = self.curves(name).concat();
+        let curves = curves.iter().filter(|curve| curved(curve));
+        curves
+            .flat_map(|curve| {
+                (0..=4).map(|step| {
+                    let t = f64::from(step) / 4.0;
+                    let u = 1.0 - t;
+                    let weights = [u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t];
+                    let [x, y] = [0, 1].map(|axis| {
+                        let at = |i: usize| weights[i] * curve[i][axis];
+                        (0..4).map(at).sum::<f64>() - centre[axis] * MM
+                    });
+                    rounded_millimetres(x.hypot(y))
+                })
+            })
+            .collect()
+    }
+
     fn curves(&self, name: &str) -> Vec<Vec<[Point; 4]>> {
         fn subpaths<'a>(node: &'a Value, found: &mut Vec<&'a Value>) {
             match node {
