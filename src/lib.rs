@@ -50,10 +50,14 @@ pub unsafe extern "C" fn vc_run(
 /// Returns the selected objects to keep and the ones to add; VectorCraft deletes the others.
 fn run(input: &Value, params: &Value) -> Result<Vec<Value>, &'static str> {
     let selected = input["objects"].as_array().map_or(&[][..], Vec::as_slice);
-    let millimetres = |name: &str| params[name].as_f64().unwrap_or_default() * seam::MM;
+    let millimetres = |name: &str| match params[name].as_f64() {
+        Some(value) => Ok(value * seam::MM),
+        None => Err("The plug-in did not get a measurement it needs."),
+    };
     match params["_context"]["command"].as_str() {
-        Some("gusset") => gusset::run(selected, millimetres("width"), millimetres("allowance")),
-        _ => allowance::run(selected, millimetres("allowance")),
+        Some("gusset") => gusset::run(selected, millimetres("width")?, millimetres("allowance")?),
+        Some("seam_allowance") | None => allowance::run(selected, millimetres("allowance")?),
+        Some(_) => Err("The plug-in does not know this command."),
     }
 }
 

@@ -32,6 +32,18 @@ mod seam_allowance {
     }
 
     #[test]
+    fn plug_ins_own_menu_item_adds_the_allowance_too() {
+        let own_menu_item = json!({
+            "command": "plugin.run",
+            "params": {"id": "gs.hraba.myog", "params": {"allowance": 10}},
+        });
+
+        let drawing = draw(&[panel(POCKET), own_menu_item]).unwrap();
+
+        assert_eq!(drawing.size("Cutting line"), [130.0, 157.0]);
+    }
+
+    #[test]
     fn cutting_line_is_thin_and_grey_on_closed_and_open_shapes() {
         for shape in [POCKET, BOWL] {
             let drawing = draw(&[panel(shape), seam_allowance(10)]).unwrap();
