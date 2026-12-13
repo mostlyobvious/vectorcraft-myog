@@ -7,8 +7,14 @@ publish = false
 [lib]
 crate-type = ["cdylib"]
 
-[dependencies]
+[target.'cfg(target_family = "wasm")'.dependencies]
 serde_json = "1"
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints.clippy]
+uninlined_format_args = "warn"
 
 [profile.release]
 opt-level = "z"

@@ -60,6 +60,19 @@ devenv shell -- cargo test
 
 Set `VECTORCRAFT_CLI` when VectorCraft is not in `/Applications`.
 
+Before committing, check formatting, run the Clippy linter and run the tests with one command:
+
+```
+devenv test
+```
+
+It stops at the first failure. To fix formatting:
+
+```
+devenv shell -- cargo fmt
+devenv shell -- nixfmt devenv.nix
+```
+
 To find code the tests don't check, let `cargo-mutants` break it one small change at a time:
 
 ```
