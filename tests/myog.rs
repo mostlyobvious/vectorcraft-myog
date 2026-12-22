@@ -19,6 +19,127 @@ const ARCHED_DRAWN_BACKWARDS: &str = "M80 200 L80 80 C80 35.81722 44.18278 0 0 0
 const SHOULDER: &str = "M-60 200 L-60 80 L0 80 C0 35.81722 35.81722 0 80 0 L80 200";
 const SHOULDER_DRAWN_BACKWARDS: &str = "M80 200 L80 0 C35.81722 0 0 35.81722 0 80 L-60 80 L-60 200";
 
+mod compare_seams {
+    use super::*;
+
+    const A: &str = "M0 0 L80 0 L200 0";
+    const B: &str = "M0 20 L30 20 L90 20 L200 20";
+
+    fn compare(marks: &str, reverse: bool) -> Value {
+        run("compare_seams", json!({"marks": marks, "reverse": reverse}))
+    }
+
+    #[test]
+    fn matching_totals_hide_ten_millimetres_on_either_side_of_a_mark() {
+        let drawing = draw(&[panel(A), panel(B), select_all(), compare("2:3", false)]).unwrap();
+        assert_eq!(
+            drawing.notice,
+            "mm A 200.00, B 200.00 | B-A interval / cumulative | 2:3 +10.00/+10.00 | end -10.00/+0.00"
+        );
+    }
+
+    #[test]
+    fn reading_the_upper_line_backwards_keeps_its_point_numbers_after_reopening() {
+        let saved = draw(&[
+            panel("M0 0 L50 0 L100 0 L200 0"),
+            name(2, "A"),
+            panel("M210 20 L115 20 L60 20 L0 20"),
+            name(3, "B"),
+        ])
+        .unwrap();
+        let drawing = draw(&[
+            json!({"command":"file.open","params":{"path":saved.file}}),
+            select_all(),
+            compare("2:3 3:2", true),
+        ])
+        .unwrap();
+        assert_eq!(
+            drawing.notice,
+            "mm A 200.00, B 210.00 | B-A interval / cumulative | 2:3 +10.00/+10.00 | 3:2 +5.00/+15.00 | end -5.00/+10.00"
+        );
+        for path in ["A", "B"] {
+            assert_eq!(drawing.points(path), saved.points(path));
+        }
+    }
+
+    #[test]
+    fn a_quarter_circle_is_longer_than_its_chord() {
+        let drawing = draw(&[
+            panel("M0 0 L80 80"),
+            panel("M0 100 C44.18278 100 80 135.81722 80 180"),
+            select_all(),
+            run("compare_seams", json!({})),
+        ])
+        .unwrap();
+        assert_eq!(
+            drawing.notice,
+            "mm A 113.14, B 125.68 | B-A interval / cumulative | end +12.54/+12.54"
+        );
+    }
+
+    #[test]
+    fn neither_cutting_lines_nor_alignment_marks_add_to_closed_seams() {
+        let drawing = draw(&[
+            panel("M0 0 L50 0 L50 50 L0 50 Z"),
+            panel("M100 0 L160 0 L160 50 L100 50 Z"),
+            select_all(),
+            seam_allowance(10),
+            select_all(),
+            compare("2:2", false),
+        ])
+        .unwrap();
+        assert_eq!(
+            drawing.notice,
+            "mm A 200.00, B 220.00 | B-A interval / cumulative | 2:2 +10.00/+10.00 | end +10.00/+20.00"
+        );
+        assert_eq!(drawing.all("Cutting line").len(), 2);
+    }
+
+    #[test]
+    fn a_full_notice_keeps_the_final_interval_instead_of_truncating_it() {
+        let check = |pairs| {
+            draw(&[
+                panel("M0 0 L20 0 L40 0 L60 0 L80 0 L100 0 L120 0 L140 0 L160 0 L200 0"),
+                panel("M0 20 L30 20 L50 20 L70 20 L90 20 L110 20 L120 20 L140 20 L160 20 L200 20"),
+                select_all(),
+                compare(pairs, false),
+            ])
+        };
+        let full = check("2:2 3:3 4:4 5:5 6:6 7:7 8:8").unwrap();
+        let notice = full.notice.as_str().unwrap();
+        assert_eq!(notice.len(), 200);
+        assert!(notice.ends_with("end +0.00/+0.00"));
+        let error = check("2:2 3:3 4:4 5:5 6:6 7:7 8:8 9:9").err().unwrap();
+        assert!(error.contains("Compare fewer point pairs"));
+    }
+
+    #[test]
+    fn comparing_requires_exactly_two_lines() {
+        for lines in [vec![panel(A)], vec![panel(A), panel(B), panel(POCKET)]] {
+            let steps = [lines, vec![select_all(), compare("", false)]].concat();
+            assert!(
+                draw(&steps)
+                    .err()
+                    .unwrap()
+                    .contains("Select two seam lines")
+            );
+        }
+    }
+
+    #[test]
+    fn each_interior_point_can_only_be_used_once_in_sewing_order() {
+        for marks in ["2", "1:2", "2:4", "2:2 2:3", "2:2 3:2", "2:3 3:2"] {
+            let error = draw(&[panel(B), panel(B), select_all(), compare(marks, false)])
+                .err()
+                .unwrap();
+            assert!(
+                error.contains("Enter interior point pairs"),
+                "{marks}: {error}"
+            );
+        }
+    }
+}
+
 mod seam_allowance {
     use super::*;
 

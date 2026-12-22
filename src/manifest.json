@@ -4,7 +4,7 @@
   "id": "gs.hraba.myog",
   "name": "MYOG",
   "kind": "filter",
-  "description": "Adds seam allowances and alignment marks to pattern pieces and unrolls panels into gussets.",
+  "description": "Compares seams, adds allowances and alignment marks, and unrolls panels into gussets.",
   "permissions": ["doc.read", "doc.write", "commands"],
   "commandAllowlist": [
     "object.group",
@@ -26,6 +26,15 @@
       "label": "Seam Allowance",
       "params": {
         "allowance": {"type": "number", "min": 0.1, "max": 100, "default": 10, "unit": "mm", "label": "Seam allowance"}
+      },
+      "menu": {"context": [{"menu": "canvas", "when": "selection"}]}
+    },
+    {
+      "id": "compare_seams",
+      "label": "Compare Seams",
+      "params": {
+        "marks": {"type": "string", "default": "", "label": "Point pairs A:B (e.g. 2:3 4:5)"},
+        "reverse": {"type": "bool", "default": false, "label": "Read upper path B backwards"}
       },
       "menu": {"context": [{"menu": "canvas", "when": "selection"}]}
     },

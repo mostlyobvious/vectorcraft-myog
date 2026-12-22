@@ -1,4 +1,4 @@
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::seam::{MM, Seam};
 use crate::{host, pieces_and_marks};
@@ -19,7 +19,7 @@ pub fn run(selected: &[Value], width: f64, allowance: f64) -> Result<Vec<Value>,
     let bound = |i: usize| panel["bounds"][i].as_f64().unwrap_or_default();
     number_panel(&seam);
     draw(&seam, [bound(0), bound(3) + GAP], width, allowance);
-    Ok(selected.iter().map(|o| json!({"id": o["id"]})).collect())
+    Ok(crate::keep(selected))
 }
 
 fn number_panel(seam: &Seam) {

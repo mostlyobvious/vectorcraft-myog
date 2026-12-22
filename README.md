@@ -2,7 +2,8 @@
 
 For sewing your own bags and outdoor gear: MYOG is short for "make your own gear". **Seam Allowance** draws cutting
 lines and alignment marks on pattern pieces. **Gusset from Path** turns a panel's outline into the gusset, the strip
-that sews around it. Find both commands in **Object › Plug-ins › MYOG**, or right-click a selected shape.
+that sews around it. **Compare Seams** checks whether two lines match between marks. Find the commands in
+**Object › Plug-ins › MYOG**, or right-click a selection.
 
 ## Install
 
@@ -45,6 +46,26 @@ them.](docs/gusset.svg)
 The idea comes from the
 [Unroll to Straight extension](https://github.com/pricklygorse/Inkscape-Unroll-to-Straight-Extension) for Inkscape by
 [Prickly Gorse](https://www.myogtutorials.com). The code here is written from scratch.
+
+## Compare Seams
+
+Select two stitching paths and run **Compare Seams**. A is the lower path in the stacking order, B the upper one.
+Leave **Point pairs** blank to compare total lengths. The result appears in a notice without changing the drawing.
+
+To check where the pieces line up, count points from 1 in each path's drawing direction, as in **Gusset from Path**.
+Enter only the interior points you want to match, in sewing order. For example, `2:3 4:5` pairs A's second point
+with B's third, then A's fourth with B's fifth. Start and end are automatic. A closed path returns to point 1.
+If B runs the other way, check **Read upper path B backwards** and count down its original numbers, e.g. `2:5 4:3`.
+
+Suppose both seams measure 200 mm. Point 2 on A lies at 80 mm and point 3 on B at 90 mm. Enter `2:3`:
+
+| Up to | B minus A since the previous mark | B minus A since the start |
+|---|---:|---:|
+| `2:3` | +10 mm | +10 mm |
+| End | −10 mm | 0 mm |
+
+B has 10 mm extra before the mark and falls 10 mm short after it. If the notice would exceed VectorCraft's
+200-character limit, the command asks for fewer pairs rather than dropping the final interval.
 
 ## Print on A4
 

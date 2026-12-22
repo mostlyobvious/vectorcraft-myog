@@ -13,6 +13,8 @@ pub type Point = [f64; 2];
 pub struct Drawing {
     layers: Value,
     saved: Value,
+    pub file: std::path::PathBuf,
+    pub notice: Value,
 }
 
 impl Drawing {
@@ -189,17 +191,29 @@ pub fn draw(steps: &[Value]) -> Result<Drawing, String> {
     static DRAWINGS: AtomicUsize = AtomicUsize::new(0);
     let number = DRAWINGS.fetch_add(1, Ordering::Relaxed);
     let file = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("{number}.vectorcraft"));
-    let layers = vectorcraft(&all, &file)?["layers"].take();
+    let replies = vectorcraft(&all, &file)?;
+    let notice = replies
+        .iter()
+        .find_map(|r| r["result"].get("notice"))
+        .cloned()
+        .unwrap_or_default();
+    let layers = replies
+        .into_iter()
+        .find(|r| r["command"] == "document.inspect")
+        .unwrap()["result"]["layers"]
+        .take();
     // Images and the like follow the JSON in the same file.
-    let saved = std::fs::read(file).unwrap();
+    let saved = std::fs::read(&file).unwrap();
     let saved = Deserializer::from_slice(&saved).into_iter().next();
     Ok(Drawing {
+        file,
+        notice,
         layers,
         saved: saved.unwrap().unwrap(),
     })
 }
 
-fn vectorcraft(steps: &[Value], file: &Path) -> Result<Value, String> {
+fn vectorcraft(steps: &[Value], file: &Path) -> Result<Vec<Value>, String> {
     let cli = std::env::var("VECTORCRAFT_CLI")
         .unwrap_or("/Applications/VectorCraft.app/Contents/MacOS/vectorcraft-cli".into());
     let mut process = Command::new(cli)
@@ -231,9 +245,7 @@ fn vectorcraft(steps: &[Value], file: &Path) -> Result<Value, String> {
         .stdout
         .split(|byte| *byte == b'\n')
         .filter_map(|line| serde_json::from_slice::<Value>(line).ok())
-        .find(|reply| reply["command"] == "document.inspect")
-        .unwrap()["result"]
-        .take())
+        .collect())
 }
 
 fn in_points(path: &str) -> String {

@@ -2,6 +2,7 @@
 #![cfg(target_family = "wasm")]
 
 mod allowance;
+mod compare;
 mod gusset;
 mod host;
 mod piece;
@@ -40,7 +41,7 @@ pub unsafe extern "C" fn vc_run(
         return -1;
     };
     let output = match run(&input, &params) {
-        Ok(objects) => json!({"objects": objects}),
+        Ok(result) => result,
         Err(message) => json!({"error": message}),
     };
     let bytes = output.to_string().into_bytes().leak();
@@ -48,24 +49,36 @@ pub unsafe extern "C" fn vc_run(
 }
 
 /// Returns the selected objects to keep and the ones to add; VectorCraft deletes the others.
-fn run(input: &Value, params: &Value) -> Result<Vec<Value>, &'static str> {
+fn run(input: &Value, params: &Value) -> Result<Value, &'static str> {
     let selected = input["objects"].as_array().map_or(&[][..], Vec::as_slice);
     let millimetres = |name: &str| match params[name].as_f64() {
         Some(value) => Ok(value * seam::MM),
         None => Err("The plug-in did not get a measurement it needs."),
     };
-    match params["_context"]["command"].as_str() {
+    let objects = match params["_context"]["command"].as_str() {
+        Some("compare_seams") => {
+            let notice = compare::report(selected, params)?;
+            return Ok(json!({"objects": keep(selected), "notice": notice}));
+        }
         Some("gusset") => gusset::run(selected, millimetres("width")?, millimetres("allowance")?),
         Some("seam_allowance") | None => allowance::run(selected, millimetres("allowance")?),
         Some(_) => Err("The plug-in does not know this command."),
-    }
+    }?;
+    Ok(json!({"objects": objects}))
+}
+
+fn keep(selected: &[Value]) -> Vec<Value> {
+    selected.iter().map(|o| json!({"id": o["id"]})).collect()
+}
+
+fn paths(selected: &[Value]) -> impl Iterator<Item = &Value> {
+    selected
+        .iter()
+        .filter(|object| object["name"] != CUTTING_LINE && object["name"] != MARKS)
 }
 
 fn pieces_and_marks(selected: &[Value]) -> (Vec<&Value>, Vec<&Value>) {
-    let shapes: Vec<_> = selected
-        .iter()
-        .filter(|object| object["name"] != CUTTING_LINE && object["name"] != MARKS)
-        .collect();
+    let shapes: Vec<_> = paths(selected).collect();
     let outlines: Vec<_> = shapes.iter().map(|shape| seam::outline(shape)).collect();
     let inside_another = |i: usize| {
         (0..shapes.len())
