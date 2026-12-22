@@ -33,7 +33,7 @@ end.](docs/seam-allowance.svg)
 
 Select one panel, with or without its allowance, and run the command. The strip appears below it, 60 mm wide with a
 10 mm allowance on every side unless you change them. Each point on the seam line gets a number on the panel, and the
-same number and a notch on the strip.
+same number on the strip. Interior points get notches across the allowance unless you split the strip there.
 
 ![A side panel with its points numbered 1 to 6. Below it, the gusset strip, with the same numbers and the length between
 them.](docs/gusset.svg)
@@ -43,6 +43,21 @@ them.](docs/gusset.svg)
 - On a closed panel, the strip's ends join at point 1. To move the join, start the path at another point.
 - After changing the panel, delete the strip and the panel's numbers, then run the command again.
 - A panel with more than about 50 points goes over VectorCraft's limit, and nothing is drawn.
+
+### Taper or split a gusset
+
+Set **Start width** at point 1. Leave the second width at 0 for a constant width. **Split at point** takes a
+panel point number, not a distance. Leave it at 0 for one strip. A split gives each piece its own cutting line
+and adds the chosen allowance to both sides of the join. Match the repeated numbers when sewing.
+
+| Panel | Start width | Second width | Split at point | Finished widths |
+|---|---:|---:|---:|---|
+| Open, 200 mm long | 60 mm | 40 mm | 0 | 60 → 40 mm |
+| Open, point 2 at 40 mm of 200 mm | 60 mm | 40 mm | 2 | 60 → 56 mm, then 56 → 40 mm |
+| Closed, split opposite point 1 | 60 mm | 40 mm | 3 | 60 → 40 mm, then 40 → 60 mm |
+
+A closed taper needs a split so the ends meet at the same width. Both long edges follow the panel's sewing
+length. Measure along the sloping edges, not down the middle of the strip or along its cutting line.
 
 The idea comes from the
 [Unroll to Straight extension](https://github.com/pricklygorse/Inkscape-Unroll-to-Straight-Extension) for Inkscape by

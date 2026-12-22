@@ -64,7 +64,13 @@ fn run(input: &Value, params: &Value) -> Result<Value, &'static str> {
             let notice = compare::report(selected, params)?;
             return Ok(json!({"objects": keep(selected), "notice": notice}));
         }
-        Some("gusset") => gusset::run(selected, millimetres("width")?, millimetres("allowance")?),
+        Some("gusset") => gusset::run(
+            selected,
+            millimetres("width")?,
+            millimetres("taper")?,
+            params["split"].as_u64().unwrap_or_default() as usize,
+            millimetres("allowance")?,
+        ),
         Some("seam_allowance") | None => allowance::run(selected, millimetres("allowance")?),
         Some(_) => Err("The plug-in does not know this command."),
     }?;

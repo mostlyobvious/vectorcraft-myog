@@ -51,7 +51,9 @@
       "id": "gusset",
       "label": "Gusset from Path",
       "params": {
-        "width": {"type": "number", "min": 1, "max": 2000, "default": 60, "unit": "mm"},
+        "width": {"type": "number", "min": 1, "max": 2000, "default": 60, "unit": "mm", "label": "Start width"},
+        "taper": {"type": "number", "min": 0, "max": 2000, "default": 0, "unit": "mm", "label": "Width at open end or closed panel split (0 = constant)"},
+        "split": {"type": "int", "min": 0, "max": 10000, "default": 0, "label": "Split at point (0 = one strip)"},
         "allowance": {"type": "number", "min": 0, "max": 100, "default": 10, "unit": "mm", "label": "Seam allowance"}
       },
       "menu": {"context": [{"menu": "canvas", "when": "oneObject"}]}

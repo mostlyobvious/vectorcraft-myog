@@ -69,6 +69,14 @@ impl Drawing {
             .collect()
     }
 
+    pub fn straight_lengths(&self, name: &str) -> Vec<f64> {
+        self.curves(name)
+            .concat()
+            .into_iter()
+            .map(|[a, _, _, b]| rounded_millimetres((b[0] - a[0]).hypot(b[1] - a[1])))
+            .collect()
+    }
+
     pub fn points(&self, name: &str) -> Vec<Point> {
         self.lines(name).concat()
     }

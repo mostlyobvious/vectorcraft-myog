@@ -810,6 +810,184 @@ mod gusset {
     use super::*;
 
     #[test]
+    fn a_taper_keeps_both_sewn_edges_as_long_as_the_panel_curve() {
+        let drawing = draw(&[
+            panel("M0 0 C0 60 60 60 60 0"),
+            run("gusset", json!({"width":60,"taper":40})),
+        ])
+        .unwrap();
+        assert_eq!(
+            drawing.straight_lengths("Gusset seam"),
+            [120., 40., 120., 60.]
+        );
+        assert_eq!(drawing.size("Gusset seam"), [119.6, 60.]);
+        assert_eq!(lengths(&drawing), ["120 mm"]);
+    }
+
+    #[test]
+    fn a_steep_taper_keeps_the_allowance_and_numbers_parallel_to_the_seam() {
+        let drawing = draw(&[
+            panel("M20 20 L45 20 L70 20"),
+            run("gusset", json!({"width":100,"taper":40,"allowance":10})),
+        ])
+        .unwrap();
+        assert_eq!(
+            drawing.points("Gusset cut"),
+            [[10., 40.], [70., 85.], [70., 135.], [10., 180.]]
+        );
+        assert_eq!(
+            drawing.points("Gusset notches"),
+            [[46., 67.], [40., 75.], [40., 145.], [46., 153.]]
+        );
+        assert_eq!(
+            drawing.centres("Gusset")[2..7],
+            [
+                ("1", [24.6, 69.2]),
+                ("25 mm", [30., 110.]),
+                ("2", [40., 80.7]),
+                ("25 mm", [50., 110.]),
+                ("3", [55.4, 92.3])
+            ]
+        );
+    }
+
+    #[test]
+    fn an_open_strip_tapers_continuously_across_a_split_one_fifth_of_the_way_along() {
+        let drawing = draw(&[
+            panel("M20 20 L60 20 L120 20 L220 20"),
+            run(
+                "gusset",
+                json!({"width":60,"taper":40,"split":2,"allowance":10}),
+            ),
+        ])
+        .unwrap();
+        assert_eq!(
+            drawing.straight_lengths("Gusset seam"),
+            [40., 56., 40., 60.]
+        );
+        assert_eq!(
+            drawing.straight_lengths("Gusset seam 2"),
+            [160., 40., 160., 56.]
+        );
+        assert_eq!(
+            drawing.points("Gusset cut"),
+            [[10., 49.5], [69.9, 52.5], [69.9, 127.5], [10., 130.5]]
+        );
+        assert_eq!(
+            drawing.points("Gusset cut 2"),
+            [[10., 169.5], [189.8, 178.5], [189.8, 237.5], [10., 246.5]]
+        );
+        assert_eq!(numbers(&drawing), ["1", "2"]);
+        assert_eq!(
+            drawing.contents("Gusset 2"),
+            [
+                "Gusset seam 2",
+                "Gusset cut 2",
+                "2",
+                "60 mm",
+                "3",
+                "100 mm",
+                "4",
+                "Gusset notches 2"
+            ]
+        );
+        assert_eq!(
+            drawing.points("Gusset notches 2"),
+            [[80.4, 173.], [79.9, 183.], [79.9, 233.], [80.4, 243.]]
+        );
+        assert_eq!(drawing.straight_lengths("Gusset notches 2"), [10., 10.]);
+    }
+
+    #[test]
+    fn a_closed_strip_returns_to_its_original_width_at_point_one() {
+        let drawing = draw(&[
+            panel("M0 0 L50 0 L50 50 L0 50 Z"),
+            run(
+                "gusset",
+                json!({"width":60,"taper":40,"split":3,"allowance":5}),
+            ),
+        ])
+        .unwrap();
+        assert_eq!(
+            drawing.straight_lengths("Gusset seam"),
+            [100., 40., 100., 60.]
+        );
+        assert_eq!(
+            drawing.straight_lengths("Gusset seam 2"),
+            [100., 60., 100., 40.]
+        );
+        assert_eq!(
+            drawing.points("Gusset seam 2"),
+            [[0., 210.], [99.5, 200.], [99.5, 260.], [0., 250.]]
+        );
+        assert_eq!(
+            drawing.points("Gusset cut 2"),
+            [[-5., 205.5], [104.5, 194.5], [104.5, 265.5], [-5., 254.5]]
+        );
+        assert_eq!(numbers(&drawing), ["1", "2", "3"]);
+        assert_eq!(
+            drawing.contents("Gusset 2"),
+            [
+                "Gusset seam 2",
+                "Gusset cut 2",
+                "3",
+                "50 mm",
+                "4",
+                "50 mm",
+                "1",
+                "Gusset notches 2"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_constant_strip_can_split_at_the_last_corner_without_allowances() {
+        let drawing = draw(&[
+            panel(OPEN_TOP_SIDE_PANEL),
+            run("gusset", json!({"split":3,"allowance":0})),
+        ])
+        .unwrap();
+        assert_eq!(drawing.size("Gusset seam"), [500., 60.]);
+        assert_eq!(drawing.size("Gusset seam 2"), [300., 60.]);
+        assert_eq!(
+            drawing.contents("Gusset 2"),
+            ["Gusset seam 2", "3", "300 mm", "4"]
+        );
+    }
+
+    #[test]
+    fn the_first_and_last_points_are_already_ends_of_the_strip() {
+        for split in [1, 4] {
+            let error = draw(&[
+                panel(OPEN_TOP_SIDE_PANEL),
+                run("gusset", json!({"split":split})),
+            ])
+            .err()
+            .unwrap();
+            assert!(error.contains("between the start and end"), "{error}");
+        }
+    }
+
+    #[test]
+    fn a_closed_taper_needs_a_point_to_turn_back_at() {
+        let error = draw(&[panel(POCKET), run("gusset", json!({"taper":40}))])
+            .err()
+            .unwrap();
+        assert!(error.contains("Choose a split point"), "{error}");
+    }
+
+    #[test]
+    fn a_ten_mm_seam_cannot_accommodate_a_twenty_mm_width_change() {
+        let error = draw(&[
+            panel("M0 0 L10 0"),
+            run("gusset", json!({"width":40,"taper":60})),
+        ])
+        .err()
+        .unwrap();
+        assert!(error.contains("too short"), "{error}");
+    }
+
+    #[test]
     fn strip_is_as_long_as_the_rounded_panels_seam_line() {
         let drawing = draw(&[panel(ROUNDED_SIDE_PANEL), gusset(60, 10)]).unwrap();
 
