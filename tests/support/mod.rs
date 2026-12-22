@@ -18,6 +18,19 @@ pub struct Drawing {
 }
 
 impl Drawing {
+    pub fn materials(&self) -> Result<String, String> {
+        let csv = self.file.with_extension("csv");
+        let exporter = Path::new(*PLUGIN).with_file_name("myog_materials.wasm");
+        vectorcraft(
+            &[
+                json!({"command":"plugin.install","params":{"path":exporter}}),
+                json!({"command":"file.open","params":{"path":self.file}}),
+            ],
+            &csv,
+        )?;
+        Ok(std::fs::read_to_string(csv).unwrap())
+    }
+
     pub fn all(&self, name: &str) -> Vec<&Value> {
         fn within<'a>(node: &'a Value, name: &str, found: &mut Vec<&'a Value>) {
             if node["name"] == name {

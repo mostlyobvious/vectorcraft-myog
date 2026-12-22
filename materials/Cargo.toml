@@ -1,0 +1,13 @@
+[package]
+name = "myog-materials"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "../src/materials.rs"
+crate-type = ["cdylib"]
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+base64 = "0.22"
+serde_json = "1"

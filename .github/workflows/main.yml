@@ -41,12 +41,14 @@ jobs:
           echo "VECTORCRAFT_CLI=$PWD/$name/vectorcraft-cli" >> "$GITHUB_ENV"
       - name: Check formatting, lints and tests
         run: devenv test
-      - name: Keep the tested plug-in for the release
+      - name: Keep both tested plug-ins for the release
         if: github.ref_type == 'tag'
         uses: actions/upload-artifact@v7
         with:
           name: plug-in
-          path: target/wasm32-unknown-unknown/release/myog.wasm
+          path: |
+            target/wasm32-unknown-unknown/release/myog.wasm
+            target/wasm32-unknown-unknown/release/myog_materials.wasm
           if-no-files-found: error
 
   release:
@@ -65,4 +67,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" myog.wasm --verify-tag --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" myog.wasm myog_materials.wasm --verify-tag --generate-notes

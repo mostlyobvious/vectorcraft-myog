@@ -13,7 +13,7 @@ pub struct Seam {
 #[derive(Clone)]
 pub struct Segment {
     pub length: f64,
-    curve: Curve,
+    pub(crate) curve: Curve,
 }
 
 pub struct SeamPoint {

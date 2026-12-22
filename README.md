@@ -8,7 +8,8 @@ marks at equal distances along both lines. Find the commands in
 
 ## Install
 
-1. Download `myog.wasm` from the [latest release](https://github.com/mostlyobvious/vectorcraft-myog/releases/latest).
+1. Download `myog.wasm` for drawing patterns or `myog_materials.wasm` for CSV export from the
+   [releases](https://github.com/mostlyobvious/vectorcraft-myog/releases). Install both to use both features.
 2. In VectorCraft, choose **Object › Plug-ins › Install Plug-in…** and pick the downloaded file.
 3. Approve the permissions.
 
@@ -102,6 +103,27 @@ path, measurement starts at point 1. Increase the spacing if you need more than 
 The ticks and numbers sit in separate **Matched marks A** and **Matched marks B** groups. Delete both groups
 before marking the paths again. The numbers identify pairs, not the path points used by **Compare Seams**.
 
+## Export material quantities without prices
+
+In **File › Export As**, choose **MYOG Materials CSV** and save a `.csv` file. The exporter reads the document,
+including hidden layers. Give each piece a name in Layers. Append ` x2` for two copies, ` x3` for three, and so on.
+Without a suffix the exporter counts one copy.
+
+| What to name | Example | What the CSV counts |
+|---|---|---|
+| Group made by Seam Allowance | `Side x2` | Two 100 × 200 mm cutting outlines give 0.020 m² each, 0.040 m² total. |
+| Groups made by Gusset from Path | `Gusset`, `Gusset 2` | Each strip includes its own join allowances. With no allowance the seam is the cutting outline. |
+| Separate closed path | `Cut: Foam` | The area inside the drawn outline, with no added allowance. |
+| Separate path measured by length | `Length: Zipper x2` | Two 120 mm curves give 240 mm total. |
+
+Keep the generated names of the seam and cutting lines inside each group. Other unmarked paths, such as fold lines,
+do not add material. Each measured outline must be a single path without holes.
+
+The `id` identifies the group or standalone path across saves in the same document. `cut_mm_each` and
+`seam_mm_each` measure the entire cutting and stitching paths of one piece. Neither gives the assembled bag's
+seam length. Use `area_m2_total` for sheet materials and `length_mm_total` for linear materials. Both already
+include `quantity`. Blank fields do not apply.
+
 ## Print on A4
 
 VectorCraft can split a large pattern across several A4 sheets. Set the artboard to a size that fills them:
@@ -134,7 +156,7 @@ Install [devenv](https://devenv.sh), which provides the build tools, and VectorC
 devenv shell -- cargo build --release --target wasm32-unknown-unknown
 ```
 
-The plug-in is in `target/wasm32-unknown-unknown/release/myog.wasm`.
+Both `myog.wasm` and `myog_materials.wasm` land in `target/wasm32-unknown-unknown/release/`.
 
 ### Test
 
@@ -145,7 +167,7 @@ devenv test
 To find code the tests don't check, let `cargo-mutants` break it one small change at a time:
 
 ```
-devenv shell -- cargo mutants -j 6
+devenv shell -- cargo mutants --workspace --test-package myog -j 6
 ```
 
 `mutants.out/missed.txt` should be empty.

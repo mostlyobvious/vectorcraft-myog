@@ -1,3 +1,7 @@
+[workspace]
+members = ["materials"]
+default-members = [".", "materials"]
+
 [package]
 name = "myog"
 version = "1.0.0"

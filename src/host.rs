@@ -14,12 +14,6 @@ pub enum Joins {
 
 const LINE_WIDTH: f64 = 1.0;
 
-const MANIFEST: &str = include_str!("manifest.json");
-
-#[used]
-#[unsafe(link_section = "vc_manifest")]
-static MANIFEST_SECTION: [u8; MANIFEST.len()] = *MANIFEST.as_bytes().first_chunk().unwrap();
-
 #[link(wasm_import_module = "env")]
 unsafe extern "C" {
     fn vc_call(id: *const u8, id_len: usize, args: *const u8, args_len: usize) -> i32;

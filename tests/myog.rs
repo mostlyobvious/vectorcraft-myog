@@ -19,6 +19,143 @@ const ARCHED_DRAWN_BACKWARDS: &str = "M80 200 L80 80 C80 35.81722 44.18278 0 0 0
 const SHOULDER: &str = "M-60 200 L-60 80 L0 80 C0 35.81722 35.81722 0 80 0 L80 200";
 const SHOULDER_DRAWN_BACKWARDS: &str = "M80 200 L80 0 C35.81722 0 0 35.81722 0 80 L-60 80 L-60 200";
 
+mod materials {
+    use super::*;
+
+    #[test]
+    fn two_cut_panels_keep_their_group_id_and_quantity_after_reopening() {
+        let drawing = draw(&[
+            panel("M20 20 L100 20 L100 200 L20 200 Z"),
+            name(2, "Side x2"),
+            seam_allowance(10),
+        ])
+        .unwrap();
+        let id = &drawing.find("Side x2")["id"];
+        assert_eq!(
+            drawing.materials().unwrap(),
+            format!(
+                "id,name,quantity,area_m2_each,area_m2_total,cut_mm_each,seam_mm_each,length_mm_each,length_mm_total\n{id},\"Side\",2,0.020000000,0.040000000,600.00,520.00,,\n"
+            )
+        );
+    }
+
+    #[test]
+    fn adding_an_allowance_to_a_named_outline_replaces_its_net_area() {
+        let drawing = draw(&[
+            panel("M20 20 L100 20 L100 200 L20 200 Z"),
+            name(2, "Cut: Shell x2"),
+            seam_allowance(10),
+            panel("M30 30 L90 30 L90 190 L30 190 Z"),
+            name(5, "Cut: Insert"),
+            select_all(),
+            json!({"command":"object.group"}),
+        ])
+        .unwrap();
+        let csv = drawing.materials().unwrap();
+        assert_eq!(csv.lines().count(), 3);
+        assert!(
+            csv.contains("\"Shell\",2,0.020000000,0.040000000,600.00,520.00,,"),
+            "{csv}"
+        );
+        assert!(
+            csv.contains("\"Insert\",1,0.009600000,0.009600000,440.00,,,"),
+            "{csv}"
+        );
+    }
+
+    #[test]
+    fn a_net_insert_and_two_zipper_runs_are_measured_separately() {
+        let drawing = draw(&[
+            panel("M10 10 L10 210 L110 210 L110 10 Z"),
+            name(2, "Cut: Foam, \"soft\""),
+            panel("M0 0 C0 60 60 60 60 0"),
+            name(3, "Length: Zipper x2"),
+            panel(FOLD_LINE),
+            name(4, "Fold"),
+        ])
+        .unwrap();
+        let csv = drawing.materials().unwrap();
+        assert_eq!(
+            csv.lines().skip(1).collect::<Vec<_>>(),
+            [
+                "2,\"Foam, \"\"soft\"\"\",1,0.020000000,0.020000000,600.00,,,",
+                "3,\"Zipper\",2,,,,,120.00,240.00"
+            ]
+        );
+    }
+
+    #[test]
+    fn the_area_under_a_curve_does_not_depend_on_its_direction_or_location() {
+        let drawing = draw(&[
+            panel("M0 0 C0 60 60 60 60 0 Z"),
+            name(2, "Cut: Flap"),
+            panel("M260 100 C260 160 200 160 200 100 Z"),
+            name(3, "Cut: Flap xsmall"),
+        ])
+        .unwrap();
+        assert_eq!(
+            drawing
+                .materials()
+                .unwrap()
+                .lines()
+                .skip(1)
+                .collect::<Vec<_>>(),
+            [
+                "2,\"Flap\",1,0.002160000,0.002160000,180.00,,,",
+                "3,\"Flap xsmall\",1,0.002160000,0.002160000,180.00,,,"
+            ]
+        );
+    }
+
+    #[test]
+    fn both_halves_of_a_split_gusset_include_their_join_allowances() {
+        let drawing = draw(&[
+            panel(OPEN_TOP_SIDE_PANEL),
+            run("gusset", json!({"split":3})),
+        ])
+        .unwrap();
+        let csv = drawing.materials().unwrap();
+        let rows: Vec<_> = csv
+            .lines()
+            .skip(1)
+            .map(|row| row.split_once(',').unwrap().1)
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                "\"Gusset\",1,0.041600000,0.041600000,1200.00,1120.00,,",
+                "\"Gusset 2\",1,0.025600000,0.025600000,800.00,720.00,,"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_gusset_without_an_allowance_is_cut_on_the_seam() {
+        let drawing = draw(&[panel(OPEN_TOP_SIDE_PANEL), gusset(60, 0)]).unwrap();
+        assert!(
+            drawing
+                .materials()
+                .unwrap()
+                .ends_with("\"Gusset\",1,0.048000000,0.048000000,1720.00,1720.00,,\n")
+        );
+    }
+
+    #[test]
+    fn an_incomplete_cut_list_is_not_a_zero_cost_estimate() {
+        for (shape, label, reason) in [
+            (POCKET, "Guide", "No MYOG pieces"),
+            (POCKET, "Cut: Side x0", "positive whole"),
+            (FOLD_LINE, "Cut: Foam", "Close each"),
+            (POCKET, "Seam line", "missing its cutting line"),
+            (POCKET, "Cutting line", "missing its seam line"),
+        ] {
+            let drawing = draw(&[panel(shape), name(2, label)]).unwrap();
+            let error = drawing.materials().unwrap_err();
+            assert!(error.contains(reason), "{error}");
+        }
+    }
+}
+
 mod match_marks {
     use super::*;
 
