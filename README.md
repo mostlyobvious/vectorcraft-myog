@@ -8,7 +8,7 @@ marks at equal distances along both lines. Find the commands in
 
 ## Install
 
-1. Download `myog.wasm` for drawing patterns or `myog_materials.wasm` for CSV export from the
+1. Download `myog.wasm` for drawing patterns or `myog_materials.wasm` for TOML export from the
    [releases](https://github.com/mostlyobvious/vectorcraft-myog/releases). Install both to use both features.
 2. In VectorCraft, choose **Object › Plug-ins › Install Plug-in…** and pick the downloaded file.
 3. Approve the permissions.
@@ -105,24 +105,35 @@ before marking the paths again. The numbers identify pairs, not the path points 
 
 ## Export material quantities without prices
 
-In **File › Export As**, choose **MYOG Materials CSV** and save a `.csv` file. The exporter reads the document,
+In **File › Export As**, choose **MYOG Materials TOML** and save a `.toml` file. The exporter reads the document,
 including hidden layers. Give each piece a name in Layers. Append ` x2` for two copies, ` x3` for three, and so on.
 Without a suffix the exporter counts one copy.
 
-| What to name | Example | What the CSV counts |
+| What to name | Example | Measurements per copy |
 |---|---|---|
-| Group made by Seam Allowance | `Side x2` | Two 100 × 200 mm cutting outlines give 0.020 m² each, 0.040 m² total. |
+| Group made by Seam Allowance | `Side x2` | A 100 × 200 mm cutting outline gives `area_mm2 = 20000.0`. |
 | Groups made by Gusset from Path | `Gusset`, `Gusset 2` | Each strip includes its own join allowances. With no allowance the seam is the cutting outline. |
 | Separate closed path | `Cut: Foam` | The area inside the drawn outline, with no added allowance. |
-| Separate path measured by length | `Length: Zipper x2` | Two 120 mm curves give 240 mm total. |
+| Separate path measured by length | `Length: Zipper x2` | A 120 mm curve gives `length_mm = 120.0`. |
 
 Keep the generated names of the seam and cutting lines inside each group. Other unmarked paths, such as fold lines,
 do not add material. Each measured outline must be a single path without holes.
 
-The `id` identifies the group or standalone path across saves in the same document. `cut_mm_each` and
-`seam_mm_each` measure the entire cutting and stitching paths of one piece. Neither gives the assembled bag's
-seam length. Use `area_m2_total` for sheet materials and `length_mm_total` for linear materials. Both already
-include `quantity`. Blank fields do not apply.
+Each `[[parts]]` entry identifies a group or standalone path by its `id` across saves in the same document.
+`cut_mm` and `seam_mm` measure the entire cutting and stitching paths of one piece, not an assembled seam.
+The exporter omits fields that do not apply.
+
+```toml
+[[parts]]
+id = 3
+name = "Side"
+quantity = 2
+area_mm2 = 20000.0
+seam_mm = 520.0
+cut_mm = 600.0
+```
+
+Multiply by `quantity` once. The two sides above use 2 × 20,000 mm² = 0.04 m² of fabric.
 
 ## Print on A4
 

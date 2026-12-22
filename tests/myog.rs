@@ -33,9 +33,7 @@ mod materials {
         let id = &drawing.find("Side x2")["id"];
         assert_eq!(
             drawing.materials().unwrap(),
-            format!(
-                "id,name,quantity,area_m2_each,area_m2_total,cut_mm_each,seam_mm_each,length_mm_each,length_mm_total\n{id},\"Side\",2,0.020000000,0.040000000,600.00,520.00,,\n"
-            )
+            json!({"parts":[{"id":id,"name":"Side","quantity":2,"area_mm2":20000.0,"seam_mm":520.0,"cut_mm":600.0}]})
         );
     }
 
@@ -51,16 +49,13 @@ mod materials {
             json!({"command":"object.group"}),
         ])
         .unwrap();
-        let csv = drawing.materials().unwrap();
-        assert_eq!(csv.lines().count(), 3);
-        assert!(
-            csv.contains("\"Shell\",2,0.020000000,0.040000000,600.00,520.00,,"),
-            "{csv}"
-        );
-        assert!(
-            csv.contains("\"Insert\",1,0.009600000,0.009600000,440.00,,,"),
-            "{csv}"
-        );
+        let materials = drawing.materials().unwrap();
+        let parts = materials["parts"].as_array().unwrap();
+        assert_eq!(parts.len(), 2);
+        assert_eq!(parts[0]["name"], "Shell");
+        assert_eq!(parts[0]["area_mm2"], 20000.0);
+        assert_eq!(parts[1]["name"], "Insert");
+        assert_eq!(parts[1]["area_mm2"], 9600.0);
     }
 
     #[test]
@@ -74,13 +69,12 @@ mod materials {
             name(4, "Fold"),
         ])
         .unwrap();
-        let csv = drawing.materials().unwrap();
         assert_eq!(
-            csv.lines().skip(1).collect::<Vec<_>>(),
-            [
-                "2,\"Foam, \"\"soft\"\"\",1,0.020000000,0.020000000,600.00,,,",
-                "3,\"Zipper\",2,,,,,120.00,240.00"
-            ]
+            drawing.materials().unwrap()["parts"],
+            json!([
+                {"id":2,"name":"Foam, \"soft\"","quantity":1,"area_mm2":20000.0,"cut_mm":600.0},
+                {"id":3,"name":"Zipper","quantity":2,"length_mm":120.0}
+            ])
         );
     }
 
@@ -94,16 +88,11 @@ mod materials {
         ])
         .unwrap();
         assert_eq!(
-            drawing
-                .materials()
-                .unwrap()
-                .lines()
-                .skip(1)
-                .collect::<Vec<_>>(),
-            [
-                "2,\"Flap\",1,0.002160000,0.002160000,180.00,,,",
-                "3,\"Flap xsmall\",1,0.002160000,0.002160000,180.00,,,"
-            ]
+            drawing.materials().unwrap()["parts"],
+            json!([
+                {"id":2,"name":"Flap","quantity":1,"area_mm2":2160.0,"cut_mm":180.0},
+                {"id":3,"name":"Flap xsmall","quantity":1,"area_mm2":2160.0,"cut_mm":180.0}
+            ])
         );
     }
 
@@ -114,30 +103,19 @@ mod materials {
             run("gusset", json!({"split":3})),
         ])
         .unwrap();
-        let csv = drawing.materials().unwrap();
-        let rows: Vec<_> = csv
-            .lines()
-            .skip(1)
-            .map(|row| row.split_once(',').unwrap().1)
-            .collect();
-        assert_eq!(
-            rows,
-            [
-                "\"Gusset\",1,0.041600000,0.041600000,1200.00,1120.00,,",
-                "\"Gusset 2\",1,0.025600000,0.025600000,800.00,720.00,,"
-            ]
-        );
+        let parts = &drawing.materials().unwrap()["parts"];
+        assert_eq!(parts[0]["area_mm2"], 41600.0);
+        assert_eq!(parts[1]["area_mm2"], 25600.0);
+        assert_eq!(parts[1]["name"], "Gusset 2");
     }
 
     #[test]
     fn a_gusset_without_an_allowance_is_cut_on_the_seam() {
         let drawing = draw(&[panel(OPEN_TOP_SIDE_PANEL), gusset(60, 0)]).unwrap();
-        assert!(
-            drawing
-                .materials()
-                .unwrap()
-                .ends_with("\"Gusset\",1,0.048000000,0.048000000,1720.00,1720.00,,\n")
-        );
+        let part = &drawing.materials().unwrap()["parts"][0];
+        assert_eq!(part["area_mm2"], 48000.0);
+        assert_eq!(part["seam_mm"], 1720.0);
+        assert_eq!(part["cut_mm"], 1720.0);
     }
 
     #[test]

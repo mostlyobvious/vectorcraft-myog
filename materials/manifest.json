@@ -1,8 +1,8 @@
 {
   "abi": 1,
   "id": "gs.hraba.myog.materials",
-  "name": "MYOG Materials CSV",
+  "name": "MYOG Materials TOML",
   "kind": "exporter",
-  "extensions": ["csv"],
+  "extensions": ["toml"],
   "description": "Exports cut areas, seam lengths, linear materials and quantities."
 }

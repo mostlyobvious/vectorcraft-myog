@@ -18,17 +18,18 @@ pub struct Drawing {
 }
 
 impl Drawing {
-    pub fn materials(&self) -> Result<String, String> {
-        let csv = self.file.with_extension("csv");
+    pub fn materials(&self) -> Result<Value, String> {
+        let file = self.file.with_extension("toml");
         let exporter = Path::new(*PLUGIN).with_file_name("myog_materials.wasm");
         vectorcraft(
             &[
                 json!({"command":"plugin.install","params":{"path":exporter}}),
                 json!({"command":"file.open","params":{"path":self.file}}),
             ],
-            &csv,
+            &file,
         )?;
-        Ok(std::fs::read_to_string(csv).unwrap())
+        let text = std::fs::read_to_string(file).unwrap();
+        Ok(toml::from_str(&text).unwrap())
     }
 
     pub fn all(&self, name: &str) -> Vec<&Value> {
