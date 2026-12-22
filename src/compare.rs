@@ -2,27 +2,22 @@ use serde_json::Value;
 
 use crate::seam::{MM, Seam};
 
-const SELECT: &str = "Select two seam lines, each a single path with length.";
 const PAIRS: &str = "Enter interior point pairs in sewing order, like 2:3 4:5.";
 
 pub fn report(selected: &[Value], params: &Value) -> Result<String, &'static str> {
-    let mut paths = crate::paths(selected);
-    let mut distances = || {
-        let seam = paths.next().and_then(Seam::from_object).ok_or(SELECT)?;
+    let [a, b] = crate::seam_pair(selected)?;
+    let distances = |seam: Seam| {
         let mut points = Vec::new();
         let mut distance = 0.;
         for segment in seam.segments {
             distance += segment.length / MM;
             points.push(distance);
         }
-        let end = points.pop().ok_or(SELECT)?;
-        Ok((points, end))
+        points.pop();
+        (points, distance)
     };
-    let (a, end_a) = distances()?;
-    let (b, end_b) = distances()?;
-    if paths.next().is_some() {
-        return Err(SELECT);
-    }
+    let (a, end_a) = distances(a);
+    let (b, end_b) = distances(b);
     let mut report = format!("mm A {end_a:.2}, B {end_b:.2} | B-A interval / cumulative");
     let mut previous = (0., 0.);
     let mut append = |label: &str, x: f64, y: f64| {

@@ -38,7 +38,7 @@ fn number_panel(seam: &Seam) {
     host::group("Panel numbers", numbers);
 }
 
-fn marker(number: usize, centre: [f64; 2], width: f64) -> Value {
+pub fn marker(number: usize, centre: [f64; 2], width: f64) -> Value {
     let number = number.to_string();
     host::group(
         &number,

@@ -2,7 +2,8 @@
 
 For sewing your own bags and outdoor gear: MYOG is short for "make your own gear". **Seam Allowance** draws cutting
 lines and alignment marks on pattern pieces. **Gusset from Path** turns a panel's outline into the gusset, the strip
-that sews around it. **Compare Seams** checks whether two lines match between marks. Find the commands in
+that sews around it. **Compare Seams** checks whether two lines match between points. **Match Marks** adds numbered
+marks at equal distances along both lines. Find the commands in
 **Object › Plug-ins › MYOG**, or right-click a selection.
 
 ## Install
@@ -66,6 +67,25 @@ Suppose both seams measure 200 mm. Point 2 on A lies at 80 mm and point 3 on B a
 
 B has 10 mm extra before the mark and falls 10 mm short after it. If the notice would exceed VectorCraft's
 200-character limit, the command asks for fewer pairs rather than dropping the final interval.
+
+## Match Marks
+
+Select two stitching paths and run **Match Marks**. For a gusset, select just the edge you’ll sew to the panel,
+not the whole rectangle. Set **Mark spacing** in millimetres. If the upper path in the stacking order starts at
+the opposite end, check **Read upper path B backwards**.
+
+With the default spacing of 50 mm, a 120 mm curve and a straight strip get matching numbers:
+
+| Mark | Along the curve | Along the strip |
+|---|---:|---:|
+| 1 | 50 mm | 50 mm |
+| 2 | 100 mm | 100 mm |
+
+The command stops before the shorter path ends. It leaves any extra length after the last pair. On a closed
+path, measurement starts at point 1. Increase the spacing if you need more than 25 pairs in one run.
+
+The ticks and numbers sit in separate **Matched marks A** and **Matched marks B** groups. Delete both groups
+before marking the paths again. The numbers identify pairs, not the path points used by **Compare Seams**.
 
 ## Print on A4
 

@@ -134,6 +134,12 @@ impl Segment {
     pub fn position_after(&self, length: f64) -> f64 {
         let mut position = length / self.length;
         if !self.is_straight() {
+            // At a missing handle, distance grows quadratically from the endpoint.
+            if self.curve[0] == self.curve[1] {
+                position = position.sqrt();
+            } else if self.curve[2] == self.curve[3] {
+                position = 1.0 - (1.0 - position).sqrt();
+            }
             for _ in 0..4 {
                 let error = length_until(&self.curve, position) - length;
                 position -= error / norm(velocity(&self.curve, position));

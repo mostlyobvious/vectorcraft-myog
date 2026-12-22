@@ -39,6 +39,15 @@
       "menu": {"context": [{"menu": "canvas", "when": "selection"}]}
     },
     {
+      "id": "match_marks",
+      "label": "Match Marks",
+      "params": {
+        "spacing": {"type": "number", "min": 10, "max": 2000, "default": 50, "unit": "mm", "label": "Mark spacing"},
+        "reverse": {"type": "bool", "default": false, "label": "Read upper path B backwards"}
+      },
+      "menu": {"context": [{"menu": "canvas", "when": "selection"}]}
+    },
+    {
       "id": "gusset",
       "label": "Gusset from Path",
       "params": {

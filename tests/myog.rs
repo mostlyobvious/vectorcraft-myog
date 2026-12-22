@@ -19,6 +19,145 @@ const ARCHED_DRAWN_BACKWARDS: &str = "M80 200 L80 80 C80 35.81722 44.18278 0 0 0
 const SHOULDER: &str = "M-60 200 L-60 80 L0 80 C0 35.81722 35.81722 0 80 0 L80 200";
 const SHOULDER_DRAWN_BACKWARDS: &str = "M80 200 L80 0 C35.81722 0 0 35.81722 0 80 L-60 80 L-60 200";
 
+mod match_marks {
+    use super::*;
+
+    const ARC: &str = "M0 0 C0 60 60 60 60 0";
+    const STRIP: &str = "M0 100 L30 100 L120 100";
+
+    fn mark(a: &str, b: &str, params: Value) -> Result<Drawing, String> {
+        draw(&[
+            panel(a),
+            name(2, "Panel"),
+            panel(b),
+            name(3, "Strip"),
+            select_all(),
+            run("match_marks", params),
+        ])
+    }
+
+    #[test]
+    fn a_120_mm_curve_and_strip_share_numbers_at_50_and_100_mm() {
+        let drawing = mark(ARC, STRIP, json!({})).unwrap();
+        assert_eq!(
+            drawing.lines("Ticks A"),
+            vec![
+                vec![[20.3, 42.8], [21.6, 40.1]],
+                vec![[57.4, 19.8], [54.5, 18.9]]
+            ]
+        );
+        assert_eq!(
+            drawing.lines("Ticks B"),
+            vec![
+                vec![[50., 100.], [50., 97.]],
+                vec![[100., 100.], [100., 97.]]
+            ]
+        );
+        assert_eq!(drawing.contents("Matched marks A"), ["1", "2", "Ticks A"]);
+        assert_eq!(drawing.contents("Matched marks B"), ["1", "2", "Ticks B"]);
+        assert_eq!(drawing.points("Panel"), [[0., 0.], [60., 0.]]);
+        assert_eq!(
+            drawing.points("Strip"),
+            [[0., 100.], [30., 100.], [120., 100.]]
+        );
+    }
+
+    #[test]
+    fn a_longer_backwards_strip_keeps_the_extra_length_after_the_last_pair() {
+        let drawing = mark(
+            STRIP,
+            "M170 40 L95 40 L0 40",
+            json!({"spacing":40,"reverse":true}),
+        )
+        .unwrap();
+        assert_eq!(
+            drawing.points("Ticks A"),
+            [[40., 100.], [40., 97.], [80., 100.], [80., 97.]]
+        );
+        assert_eq!(
+            drawing.centres("Matched marks B")[..2],
+            [("2", [80., 47.]), ("1", [40., 47.])]
+        );
+    }
+
+    #[test]
+    fn a_one_handle_curve_matches_its_reversed_copy_from_the_join_onwards() {
+        let drawing = mark(
+            "M0 0 L49.9 0 C49.9 0 49.9 100 149.9 100",
+            "M149.9 300 C49.9 300 49.9 200 49.9 200 L0 200",
+            json!({"reverse":true}),
+        )
+        .unwrap();
+        let starts = |name| {
+            drawing
+                .lines(name)
+                .into_iter()
+                .map(|tick| tick[0])
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            starts("Ticks A"),
+            [[49.9, 0.1], [61.6, 48.4], [94., 85.6], [141.4, 99.7]]
+        );
+        assert_eq!(
+            starts("Ticks B"),
+            [[141.4, 299.7], [94., 285.6], [61.6, 248.4], [49.9, 200.1]]
+        );
+    }
+
+    #[test]
+    fn a_clockwise_panel_has_marks_inside_even_at_a_corner() {
+        let drawing = mark("M0 0 L50.003 0 L50.003 50 L0 50 Z", STRIP, json!({})).unwrap();
+        assert_eq!(
+            drawing.points("Ticks A"),
+            [[50., 0.], [47.9, 2.1], [50., 50.], [47.9, 47.9]]
+        );
+    }
+
+    #[test]
+    fn no_pair_fits_when_the_shorter_seam_ends_at_the_first_mark() {
+        let error = mark(ARC, "M0 80 L50.003 80", json!({})).err().unwrap();
+        assert!(error.contains("shorter than both"));
+    }
+
+    #[test]
+    fn a_pair_just_before_the_end_is_distinct_from_the_endpoint() {
+        let drawing = mark(ARC, "M0 80 L50.02 80", json!({})).unwrap();
+        let numbers: Vec<_> = drawing
+            .all("1")
+            .into_iter()
+            .filter(|n| n["children"].is_array())
+            .collect();
+        assert_eq!(numbers.len(), 2);
+        for number in numbers {
+            assert_eq!(
+                rounded_millimetres(number["bounds"]["width"].as_f64().unwrap()),
+                6.
+            );
+        }
+    }
+
+    #[test]
+    fn twenty_five_pairs_fit_on_two_curves() {
+        let drawing = mark(
+            "M0 0 C0 255 255 255 255 0",
+            "M0 300 C0 555 255 555 255 300",
+            json!({"spacing":20}),
+        )
+        .unwrap();
+        assert_eq!(drawing.lines("Ticks A").len(), 25);
+        assert_eq!(drawing.lines("Ticks B").len(), 25);
+    }
+
+    #[test]
+    fn too_many_pairs_prompt_a_wider_spacing() {
+        let error = mark("M0 0 L2100 0", "M0 30 L2100 30", json!({"spacing":10}))
+            .err()
+            .unwrap();
+        assert!(error.contains("Increase the spacing"));
+    }
+}
+
 mod compare_seams {
     use super::*;
 

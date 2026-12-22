@@ -5,6 +5,7 @@ mod allowance;
 mod compare;
 mod gusset;
 mod host;
+mod marks;
 mod piece;
 mod seam;
 
@@ -56,6 +57,9 @@ fn run(input: &Value, params: &Value) -> Result<Value, &'static str> {
         None => Err("The plug-in did not get a measurement it needs."),
     };
     let objects = match params["_context"]["command"].as_str() {
+        Some("match_marks") => {
+            marks::run(selected, millimetres("spacing")?, params["reverse"] == true)
+        }
         Some("compare_seams") => {
             let notice = compare::report(selected, params)?;
             return Ok(json!({"objects": keep(selected), "notice": notice}));
@@ -65,6 +69,23 @@ fn run(input: &Value, params: &Value) -> Result<Value, &'static str> {
         Some(_) => Err("The plug-in does not know this command."),
     }?;
     Ok(json!({"objects": objects}))
+}
+
+fn seam_pair(selected: &[Value]) -> Result<[seam::Seam; 2], &'static str> {
+    const SELECT: &str = "Select two seam lines, each a single path with length.";
+    let mut paths = paths(selected);
+    let mut next = || {
+        paths
+            .next()
+            .and_then(seam::Seam::from_object)
+            .filter(|s| !s.segments.is_empty())
+            .ok_or(SELECT)
+    };
+    let pair = [next()?, next()?];
+    if paths.next().is_some() {
+        return Err(SELECT);
+    }
+    Ok(pair)
 }
 
 fn keep(selected: &[Value]) -> Vec<Value> {
