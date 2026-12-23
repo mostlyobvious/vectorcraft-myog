@@ -70,7 +70,7 @@ pub fn stroke(color: Color) -> Value {
     json!({"paint": {"type": "solid", "color": {"model": "rgb", "r": r, "g": g, "b": b}}, "width": LINE_WIDTH})
 }
 
-pub fn circle([x, y]: [f64; 2], radius: f64, color: Color) -> Value {
+pub fn circle(name: &str, [x, y]: [f64; 2], radius: f64, color: Color) -> Value {
     let (left, right) = (x - radius, x + radius);
     let arc = format!("A{radius} {radius} 0 1 0");
     let path = format!("M{left} {y} {arc} {right} {y} {arc} {left} {y} Z");
@@ -83,6 +83,7 @@ pub fn circle([x, y]: [f64; 2], radius: f64, color: Color) -> Value {
         "paint.setStroke",
         json!({"id": id, "none": true, "objectOnly": true}),
     );
+    rename(&id, name);
     id
 }
 

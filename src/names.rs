@@ -3,6 +3,7 @@ use serde_json::Value;
 pub const SEAM_LINE: &str = "Seam line";
 pub const CUTTING_LINE: &str = "Cutting line";
 pub const MARKS: &str = "Alignment marks";
+pub const NUMBER_CIRCLE: &str = "Number circle";
 
 /// The names of a strip and its parts.
 pub struct Strip {
@@ -33,7 +34,8 @@ pub enum Role {
     Seam(Option<&'static Strip>),
     Cut,
     Marks,
-    Notches,
+    /// Numbers and notches, which Seam Allowance does not draw again.
+    Guide,
 }
 
 pub fn role(object: &Value) -> Option<Role> {
@@ -41,13 +43,14 @@ pub fn role(object: &Value) -> Option<Role> {
         SEAM_LINE => Some(Role::Seam(None)),
         CUTTING_LINE => Some(Role::Cut),
         MARKS => Some(Role::Marks),
+        NUMBER_CIRCLE => Some(Role::Guide),
         name => STRIPS.iter().find_map(|strip| {
             if name == strip.seam {
                 Some(Role::Seam(Some(strip)))
             } else if name == strip.cut {
                 Some(Role::Cut)
             } else if name == strip.notches {
-                Some(Role::Notches)
+                Some(Role::Guide)
             } else {
                 None
             }

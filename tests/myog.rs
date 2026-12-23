@@ -532,6 +532,26 @@ mod seam_allowance {
     }
 
     #[test]
+    fn numbers_sticking_out_of_an_open_panel_are_left_alone() {
+        let drawing = draw(&[
+            panel(OPEN_TOP_SIDE_PANEL),
+            gusset(60, 10),
+            select_all(),
+            seam_allowance(10),
+        ])
+        .unwrap();
+
+        let widths: Vec<_> = drawing
+            .all("Cutting line")
+            .into_iter()
+            .map(|line| rounded_millimetres(line["bounds"]["width"].as_f64().unwrap()))
+            .collect();
+        assert_eq!(widths, [820.0, 220.0]);
+        assert_eq!(drawing.contents("Panel numbers"), ["1", "2", "3", "4"]);
+        assert_eq!(drawing.all("Number circle").len(), 8);
+    }
+
+    #[test]
     fn open_side_is_the_bags_opening_and_gets_no_allowance() {
         let drawing = draw(&[panel(OPEN_TOP_SIDE_PANEL), seam_allowance(10)]).unwrap();
 

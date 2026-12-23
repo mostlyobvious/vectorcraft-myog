@@ -35,7 +35,7 @@ pub fn pieces_and_marks(selected: &[Value]) -> (Vec<&Value>, Vec<&Value>) {
     let mut pieces = Vec::new();
     let mut marks: Vec<_> = selected
         .iter()
-        .filter(|object| matches!(role(object), Some(Role::Notches)))
+        .filter(|object| matches!(role(object), Some(Role::Guide)))
         .collect();
     for (i, shape) in shapes.iter().enumerate() {
         if matches!(role(shape), Some(Role::Seam(_))) || !inside_another(i) {
@@ -50,5 +50,5 @@ pub fn pieces_and_marks(selected: &[Value]) -> (Vec<&Value>, Vec<&Value>) {
 fn paths(selected: &[Value]) -> impl Iterator<Item = &Value> {
     selected
         .iter()
-        .filter(|object| !matches!(role(object), Some(Role::Cut | Role::Marks | Role::Notches)))
+        .filter(|object| !matches!(role(object), Some(Role::Cut | Role::Marks | Role::Guide)))
 }

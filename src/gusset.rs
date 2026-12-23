@@ -80,7 +80,7 @@ pub fn marker(number: usize, centre: [f64; 2], width: f64) -> Value {
     host::group(
         &number,
         vec![
-            host::circle(centre, width / 2.0, host::BLACK),
+            host::circle(names::NUMBER_CIRCLE, centre, width / 2.0, host::BLACK),
             host::text(&number, centre, width * 0.7, host::WHITE),
         ],
     )
