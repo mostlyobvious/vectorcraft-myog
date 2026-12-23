@@ -1,10 +1,10 @@
 use serde_json::Value;
 
 use crate::seam::{MM, Seam, add, scale, subtract};
-use crate::{gusset, host};
+use crate::{gusset, host, selection};
 
 pub fn run(selected: &[Value], spacing: f64, reverse: bool) -> Result<Vec<Value>, &'static str> {
-    let [a, b] = crate::seam_pair(selected)?;
+    let [a, b] = selection::seam_pair(selected)?;
     let common = a.length().min(b.length());
     let count = ((common - 0.01 * MM) / spacing).floor() as usize;
     if count == 0 {
@@ -15,7 +15,7 @@ pub fn run(selected: &[Value], spacing: f64, reverse: bool) -> Result<Vec<Value>
     }
     draw(&a, "A", spacing, count, false);
     draw(&b, "B", spacing, count, reverse);
-    Ok(crate::keep(selected))
+    Ok(selection::keep(selected))
 }
 
 fn draw(seam: &Seam, name: &str, spacing: f64, count: usize, reverse: bool) {

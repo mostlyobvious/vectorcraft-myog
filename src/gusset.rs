@@ -1,7 +1,7 @@
 use serde_json::Value;
 
 use crate::seam::{MM, Seam, Segment};
-use crate::{host, pieces_and_marks};
+use crate::{host, names, selection};
 
 const GAP: f64 = 40.0 * MM;
 const TEXT_SIZE: f64 = 20.0;
@@ -14,7 +14,7 @@ pub fn run(
     allowance: f64,
 ) -> Result<Vec<Value>, &'static str> {
     const ONE_PANEL: &str = "Select one panel: its seam line, or the piece with its allowance.";
-    let (pieces, _) = pieces_and_marks(selected);
+    let (pieces, _) = selection::pieces_and_marks(selected);
     let [panel] = pieces[..] else {
         return Err(ONE_PANEL);
     };
@@ -56,7 +56,7 @@ pub fn run(
         strip(second, [split, last], [join, finish])?;
     }
     number_panel(&seam);
-    Ok(crate::keep(selected))
+    Ok(selection::keep(selected))
 }
 
 fn number_panel(seam: &Seam) {
@@ -106,13 +106,7 @@ fn draw(
     let right = left + sewn * cos;
     let middle = top + width.max(end) / 2.;
     let text_size = TEXT_SIZE.min(width.min(end) / 3.0);
-    let name = |kind: &str| {
-        if first == 1 {
-            kind.to_owned()
-        } else {
-            format!("{kind} 2")
-        }
-    };
+    let strip = &names::STRIPS[usize::from(first != 1)];
     let outline = |extra: f64| {
         let x0 = left - extra;
         let x1 = right + extra;
@@ -126,17 +120,9 @@ fn draw(
             middle + a
         )
     };
-    let mut parts = vec![host::outline(
-        &name("Gusset seam"),
-        &outline(0.),
-        host::BLACK,
-    )];
+    let mut parts = vec![host::outline(strip.seam, &outline(0.), host::BLACK)];
     if allowance > 0.0 {
-        parts.push(host::outline(
-            &name("Gusset cut"),
-            &outline(allowance),
-            host::GREY,
-        ));
+        parts.push(host::outline(strip.cut, &outline(allowance), host::GREY));
     }
 
     let inset = text_size * 0.65;
@@ -178,12 +164,8 @@ fn draw(
     }
     parts.push(number(last, right - inset));
     if allowance > 0.0 && !notches.is_empty() {
-        parts.push(host::outline(
-            &name("Gusset notches"),
-            &notches,
-            host::BLACK,
-        ));
+        parts.push(host::outline(strip.notches, &notches, host::BLACK));
     }
-    host::group(&name("Gusset"), parts);
+    host::group(strip.group, parts);
     Ok(())
 }

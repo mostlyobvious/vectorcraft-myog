@@ -5,7 +5,7 @@ use crate::seam::{MM, Seam};
 const PAIRS: &str = "Enter interior point pairs in sewing order, like 2:3 4:5.";
 
 pub fn report(selected: &[Value], params: &Value) -> Result<String, &'static str> {
-    let [a, b] = crate::seam_pair(selected)?;
+    let [a, b] = crate::selection::seam_pair(selected)?;
     let distances = |seam: Seam| {
         let mut points = Vec::new();
         let mut distance = 0.;

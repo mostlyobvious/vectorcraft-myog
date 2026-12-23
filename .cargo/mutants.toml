@@ -1,6 +1,6 @@
 exclude_re = [
     # These don't compile, which would count as caught.
-    'replace (Corner::between|Segment::line|Segment::between|Seam::from_object|Seam::from_path|Seam::opening|piece|path|part) -> .* with ((Ok|Some)\()?Default::default\(\)',
+    'replace (Corner::between|Segment::line|Segment::between|Seam::from_object|Seam::from_path|Seam::opening|piece|path|part|role) -> .* with ((Ok|Some)\()?Default::default\(\)',
     'replace Seam::points -> .* with vec!\[Default::default\(\)\]',
 
     # These only differ when a measured length or angle equals a tolerance to the last digit.

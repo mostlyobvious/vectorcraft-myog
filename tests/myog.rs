@@ -138,6 +138,22 @@ mod materials {
     }
 
     #[test]
+    fn a_gusset_given_its_allowance_later_is_measured_along_its_new_cutting_line() {
+        let drawing = draw(&[
+            panel(POCKET),
+            gusset(60, 0),
+            select_all(),
+            seam_allowance(10),
+        ])
+        .unwrap();
+        let parts = &drawing.materials().unwrap()["parts"];
+        assert_eq!(parts[1]["name"], "Gusset");
+        assert_eq!(parts[1]["area_mm2"], 41120.0);
+        assert_eq!(parts[1]["seam_mm"], 1108.0);
+        assert_eq!(parts[1]["cut_mm"], 1188.0);
+    }
+
+    #[test]
     fn an_incomplete_cut_list_is_not_a_zero_cost_estimate() {
         for (shape, label, reason) in [
             (POCKET, "Guide", "No MYOG pieces"),
@@ -493,6 +509,26 @@ mod seam_allowance {
 
         assert_eq!(drawing.contents("Piece"), ["Seam line", "Cutting line"]);
         assert_eq!(drawing.size("Cutting line"), [140.0, 167.0]);
+    }
+
+    #[test]
+    fn a_wider_allowance_on_a_gusset_replaces_its_cutting_line_and_keeps_its_notches() {
+        let drawing = draw(&[
+            panel(POCKET),
+            gusset(60, 10),
+            select_all(),
+            seam_allowance(15),
+        ])
+        .unwrap();
+
+        let widths: Vec<_> = drawing
+            .all("Cutting line")
+            .into_iter()
+            .map(|line| rounded_millimetres(line["bounds"]["width"].as_f64().unwrap()))
+            .collect();
+        assert_eq!(widths, [524.0, 140.0]);
+        assert!(drawing.all("Gusset cut").is_empty());
+        assert_eq!(drawing.lines("Gusset notches").len(), 6);
     }
 
     #[test]

@@ -1,9 +1,11 @@
 #![cfg(target_family = "wasm")]
 
+pub mod names;
 mod plugin;
 pub mod seam;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
+use names::{Role, role};
 use seam::{MM, Seam, cross};
 use serde_json::{Value, json};
 
@@ -45,22 +47,22 @@ fn visit(nodes: &Value, parts: &mut Vec<Part>) -> Result<(), &'static str> {
         let name = node["name"].as_str().unwrap_or_default();
         let children = &kind["children"];
         if let Some(items) = children.as_array() {
-            let mut seam: Option<&Value> = None;
-            let mut cut: Option<&Value> = None;
+            let mut seam = None;
+            let mut cut = None;
             for item in items {
-                let slot = match item["name"].as_str() {
-                    Some("Seam line" | "Gusset seam" | "Gusset seam 2") => &mut seam,
-                    Some("Cutting line" | "Gusset cut" | "Gusset cut 2") => &mut cut,
+                let repeated = match role(item) {
+                    Some(Role::Seam(strip)) => seam.replace((item, strip)).is_some(),
+                    Some(Role::Cut) => cut.replace(item).is_some(),
                     _ => continue,
                 };
-                if slot.replace(item).is_some() {
+                if repeated {
                     return Err("Keep each seam and its cutting line in their own group.");
                 }
             }
-            if let Some(stitching) = seam {
+            if let Some((stitching, strip)) = seam {
                 let outline = match cut {
                     Some(outline) => outline,
-                    None if stitching["name"] != "Seam line" => stitching,
+                    None if strip.is_some() => stitching,
                     None => return Err("A MYOG piece is missing its cutting line."),
                 };
                 parts.push(part(

@@ -1,11 +1,12 @@
 use serde_json::{Value, json};
 
+use crate::names::{CUTTING_LINE, MARKS, Role, SEAM_LINE, role};
 use crate::piece::{Mark, Piece};
 use crate::seam::{Curve, MM, Seam, is_straight};
-use crate::{CUTTING_LINE, MARKS, SEAM_LINE, host, pieces_and_marks};
+use crate::{host, selection};
 
 pub fn run(selected: &[Value], allowance: f64) -> Result<Vec<Value>, &'static str> {
-    let (seams, marks_inside) = pieces_and_marks(selected);
+    let (seams, marks_inside) = selection::pieces_and_marks(selected);
     if seams.is_empty() {
         return Err("Select one or more pattern pieces.");
     }
@@ -20,10 +21,11 @@ pub fn run(selected: &[Value], allowance: f64) -> Result<Vec<Value>, &'static st
         .collect();
     for (i, (seam, piece)) in seams.iter().zip(&pieces).enumerate() {
         if seam["name"] != SEAM_LINE {
-            host::group(
-                seam["name"].as_str().unwrap_or("Piece"),
-                vec![seam["id"].clone()],
-            );
+            let name = match role(seam) {
+                Some(Role::Seam(Some(strip))) => strip.group,
+                _ => seam["name"].as_str().unwrap_or("Piece"),
+            };
+            host::group(name, vec![seam["id"].clone()]);
         }
         // VectorCraft puts a new object just above the one listed before it, in the same group.
         objects.push(json!({"id": seam["id"], "name": SEAM_LINE}));
