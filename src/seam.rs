@@ -23,6 +23,10 @@ pub struct SeamPoint {
 
 impl Seam {
     pub fn from_object(object: &Value) -> Option<Self> {
+        Self::from_path(object, 0.01 * MM)
+    }
+
+    pub fn from_path(object: &Value, min_length: f64) -> Option<Self> {
         let [path] = object["path"]["subpaths"].as_array()?.as_slice() else {
             return None;
         };
@@ -33,7 +37,7 @@ impl Seam {
             .zip(anchors.iter().cycle().skip(1))
             .take(anchors.len().saturating_sub(if closed { 0 } else { 1 }))
             .map(|(from, to)| Segment::between(from, to))
-            .filter(|segment| segment.length > 0.01 * MM)
+            .filter(|segment| segment.length > min_length)
             .collect();
         Some(Self { closed, segments })
     }

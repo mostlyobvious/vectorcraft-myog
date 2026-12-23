@@ -83,7 +83,7 @@ fn visit(nodes: &Value, parts: &mut Vec<Part>) -> Result<(), &'static str> {
 }
 
 fn path(kind: &Value) -> Result<Seam, &'static str> {
-    Seam::from_object(kind)
+    Seam::from_path(kind, 0.0)
         .filter(|s| !s.segments.is_empty())
         .ok_or("Each measured path needs one continuous outline.")
 }

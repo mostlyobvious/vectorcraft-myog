@@ -79,6 +79,25 @@ mod materials {
     }
 
     #[test]
+    fn short_segments_count_toward_area_and_length_wherever_the_piece_sits() {
+        let drawing = draw(&[
+            panel("M0 0 L0.008 0 L80 0 L80 40 L0 40 Z"),
+            name(2, "Cut: Front"),
+            panel("M0 100 L0.008 100 L80 100 L80 140 L0 140 Z"),
+            name(3, "Cut: Back"),
+            panel("M0 200 L0.008 200 L80 200"),
+            name(4, "Length: Tape"),
+        ])
+        .unwrap();
+        let parts = &drawing.materials().unwrap()["parts"];
+        for i in [0, 1] {
+            assert_eq!(parts[i]["area_mm2"], 3200.0);
+            assert_eq!(parts[i]["cut_mm"], 240.0);
+        }
+        assert_eq!(parts[2]["length_mm"], 80.0);
+    }
+
+    #[test]
     fn the_area_under_a_curve_does_not_depend_on_its_direction_or_location() {
         let drawing = draw(&[
             panel("M0 0 C0 60 60 60 60 0 Z"),
@@ -124,6 +143,7 @@ mod materials {
             (POCKET, "Guide", "No MYOG pieces"),
             (POCKET, "Cut: Side x0", "positive whole"),
             (FOLD_LINE, "Cut: Foam", "Close each"),
+            ("M0 0 L0 0", "Length: Tape", "continuous outline"),
             (POCKET, "Seam line", "missing its cutting line"),
             (POCKET, "Cutting line", "missing its seam line"),
         ] {

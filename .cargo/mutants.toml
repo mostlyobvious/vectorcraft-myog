@@ -1,11 +1,10 @@
 exclude_re = [
     # These don't compile, which would count as caught.
-    'replace (Corner::between|Segment::line|Segment::between|Seam::from_object|Seam::opening|piece|path|part) -> .* with ((Ok|Some)\()?Default::default\(\)',
+    'replace (Corner::between|Segment::line|Segment::between|Seam::from_object|Seam::from_path|Seam::opening|piece|path|part) -> .* with ((Ok|Some)\()?Default::default\(\)',
     'replace Seam::points -> .* with vec!\[Default::default\(\)\]',
 
     # These only differ when a measured length or angle equals a tolerance to the last digit.
     'replace < with <= in (Corner::between|crossing|Piece::marks_at_corner)',
-    'replace > with >= in Seam::from_object',
 
     # Two equal lengths are already turned down by the second half of the condition.
     'replace > with >= in longer_neighbours',
