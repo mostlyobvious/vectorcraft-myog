@@ -1,16 +1,30 @@
 # VectorCraft plug-in for MYOG sewing patterns
 
-For sewing your own bags and outdoor gear: MYOG is short for "make your own gear". **Seam Allowance** draws cutting
-lines and alignment marks on pattern pieces. **Gusset from Path** turns a panel's outline into the gusset, the strip
-that sews around it. **Compare Seams** checks whether two lines match between points. **Match Marks** adds numbered
-marks at equal distances along both lines. Find the commands in
-**Object › Plug-ins › MYOG**, or right-click a selection.
+Draw sewing patterns for bags and outdoor gear in [VectorCraft](https://getartcraft.com/apps/vectorcraft). MYOG is
+short for "make your own gear".
+
+| Command | Result |
+|---|---|
+| Seam Allowance | Draws cutting lines and alignment marks on pattern pieces |
+| Gusset from Path | Turns a panel's outline into the gusset, the strip that sews around it |
+| Compare Seams | Measures how much two seam lines differ in length, in total or between points you pair |
+| Match Marks | Adds numbered marks at equal distances along two seam lines |
+| MYOG Materials TOML | Exports the area, lengths and number of copies of each piece |
+
+Find the first four in **Object › Plug-ins › MYOG**, or right-click a selection. The last is a format in
+**File › Export As**.
 
 ## Install
 
-1. Download `myog.wasm` for drawing patterns or `myog_materials.wasm` for TOML export from the
-   [releases](https://github.com/mostlyobvious/vectorcraft-myog/releases). Install both to use both features.
-2. In VectorCraft, choose **Object › Plug-ins › Install Plug-in…** and pick the downloaded file.
+1. Download one or both files from the
+   [latest release](https://github.com/mostlyobvious/vectorcraft-myog/releases/latest):
+
+   | File | Adds |
+   |---|---|
+   | `myog.wasm` | The four pattern commands |
+   | `myog_materials.wasm` | Material quantities in **File › Export As** |
+
+2. In VectorCraft, choose **Object › Plug-ins › Install Plug-in…** and pick a downloaded file. Repeat for the other.
 3. Approve the permissions.
 
 ## Seam Allowance
@@ -45,13 +59,19 @@ them.](docs/gusset.svg)
 - After changing the panel, delete the strip and the panel's numbers, then run the command again.
 - A panel with more than about 50 points goes over VectorCraft's limit, and nothing is drawn.
 
+The idea of unrolling a panel into a strip comes from the
+[Unroll to Straight extension](https://github.com/pricklygorse/Inkscape-Unroll-to-Straight-Extension) for Inkscape by
+[Prickly Gorse](https://www.myogtutorials.com). The code here is written from scratch.
+
 ### Taper or split a gusset
 
-Set **Start width** at point 1. Leave the second width at 0 for a constant width. **Split at point** takes a
-panel point number, not a distance. Leave it at 0 for one strip. A split gives each piece its own cutting line
-and adds the chosen allowance to both sides of the join. Match the repeated numbers when sewing.
+**Start width** applies at point 1. The end width, labelled **Width at open end or closed panel split**, applies at
+the last point of an open panel or at the split of a closed one. Leave it at 0 for a constant width.
 
-| Panel | Start width | Second width | Split at point | Finished widths |
+**Split at point** takes a panel point number, not a distance. Leave it at 0 for one strip. A split gives each piece
+its own cutting line and adds the chosen allowance to both sides of the join. Match the repeated numbers when sewing.
+
+| Panel | Start width | End width | Split at point | Finished widths |
 |---|---:|---:|---:|---|
 | Open, 200 mm long | 60 mm | 40 mm | 0 | 60 → 40 mm |
 | Open, point 2 at 40 mm of 200 mm | 60 mm | 40 mm | 2 | 60 → 56 mm, then 56 → 40 mm |
@@ -60,21 +80,24 @@ and adds the chosen allowance to both sides of the join. Match the repeated numb
 A closed taper needs a split so the ends meet at the same width. Both long edges follow the panel's sewing
 length. Measure along the sloping edges, not down the middle of the strip or along its cutting line.
 
-The idea comes from the
-[Unroll to Straight extension](https://github.com/pricklygorse/Inkscape-Unroll-to-Straight-Extension) for Inkscape by
-[Prickly Gorse](https://www.myogtutorials.com). The code here is written from scratch.
-
 ## Compare Seams
 
-Select two stitching paths and run **Compare Seams**. A is the lower path in the stacking order, B the upper one.
+Select two seam lines and run **Compare Seams**. A is the lower line in the stacking order, B the upper one.
 Leave **Point pairs** blank to compare total lengths. The result appears in a notice without changing the drawing.
 
-To check where the pieces line up, count points from 1 in each path's drawing direction, as in **Gusset from Path**.
+To check where the pieces line up, count points from 1 in each line's drawing direction, as in **Gusset from Path**.
 Enter only the interior points you want to match, in sewing order. For example, `2:3 4:5` pairs A's second point
-with B's third, then A's fourth with B's fifth. Start and end are automatic. A closed path returns to point 1.
+with B's third, then A's fourth with B's fifth. Start and end are automatic. A closed line returns to point 1.
 If B runs the other way, check **Read upper path B backwards** and count down its original numbers, e.g. `2:5 4:3`.
 
-Suppose both seams measure 200 mm. Point 2 on A lies at 80 mm and point 3 on B at 90 mm. Enter `2:3`:
+Suppose both seams measure 200 mm. Point 2 on A lies at 80 mm and point 3 on B at 90 mm. Enter `2:3` to get
+this notice:
+
+```text
+mm A 200.00, B 200.00 | B-A interval / cumulative | 2:3 +10.00/+10.00 | end -10.00/+0.00
+```
+
+Each pair of numbers after a label gives two differences:
 
 | Up to | B minus A since the previous mark | B minus A since the start |
 |---|---:|---:|
@@ -86,8 +109,8 @@ B has 10 mm extra before the mark and falls 10 mm short after it. If the notice 
 
 ## Match Marks
 
-Select two stitching paths and run **Match Marks**. For a gusset, select just the edge you’ll sew to the panel,
-not the whole rectangle. Set **Mark spacing** in millimetres. If the upper path in the stacking order starts at
+Select two seam lines and run **Match Marks**. For a gusset, select just the edge you'll sew to the panel,
+not the whole rectangle. Set **Mark spacing** in millimetres. If the upper line in the stacking order starts at
 the opposite end, check **Read upper path B backwards**.
 
 With the default spacing of 50 mm, a 120 mm curve and a straight strip get matching numbers:
@@ -97,13 +120,17 @@ With the default spacing of 50 mm, a 120 mm curve and a straight strip get match
 | 1 | 50 mm | 50 mm |
 | 2 | 100 mm | 100 mm |
 
-The command stops before the shorter path ends. It leaves any extra length after the last pair. On a closed
-path, measurement starts at point 1. Increase the spacing if you need more than 25 pairs in one run.
+The command stops before the shorter line ends. It leaves any extra length after the last pair. On a closed
+line, measurement starts at point 1. One run draws at most 25 pairs. If the command asks for a larger spacing,
+increase **Mark spacing**.
 
 The ticks and numbers sit in separate **Matched marks A** and **Matched marks B** groups. Delete both groups
-before marking the paths again. The numbers identify pairs, not the path points used by **Compare Seams**.
+before marking the lines again. The numbers identify pairs, not the points used by **Compare Seams**.
 
-## Export material quantities without prices
+## Export material quantities
+
+The export lists each piece's area, lengths and number of copies in a TOML text file, so you can work out how much
+material to buy.
 
 In **File › Export As**, choose **MYOG Materials TOML** and save a `.toml` file. The exporter reads the document,
 including hidden layers. Give each piece a name in Layers. Append ` x2` for two copies, ` x3` for three, and so on.
@@ -120,7 +147,7 @@ Keep the generated names of the seam and cutting lines inside each group. Other 
 do not add material. Each measured outline must be a single path without holes.
 
 Each `[[parts]]` entry identifies a group or standalone path by its `id` across saves in the same document.
-`cut_mm` and `seam_mm` measure the entire cutting and stitching paths of one piece, not an assembled seam.
+`cut_mm` and `seam_mm` measure the entire cutting line and seam line of one piece, not an assembled seam.
 The exporter omits fields that do not apply.
 
 ```toml
@@ -185,7 +212,7 @@ devenv shell -- cargo mutants --workspace --test-package myog -j 6
 
 ### How VectorCraft behaves
 
-Checked with VectorCraft 0.25.3. Its plug-in guide is `docs/plugins.md` in
+Checked with VectorCraft 0.25.3 and 0.27. Its plug-in guide is `docs/plugins.md` in
 [its repository](https://github.com/storytold/vectorcraft).
 
 - Plug-ins and commands work in points, also in a millimetre document. 1 mm is 72/25.4 points.
